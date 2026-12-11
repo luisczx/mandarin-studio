@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mandarin Studio</title>
+  <meta name="description" content="Mandarin lernen von HSK 1 bis HSK 3 – Schwerpunkt Lesen und Schreiben chinesischer Schriftzeichen.">
+  <meta name="theme-color" content="#F5F4F0">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="vendor/dexie.min.js"></script>
+  <script src="vendor/hanzi-writer.min.js"></script>
+  <script src="vendor/hanzilookup.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <div id="app">
+    <nav id="nav" aria-label="Hauptnavigation"></nav>
+    <main id="view" tabindex="-1">
+      <div class="boot">
+        <div class="boot-mark">汉</div>
+        <p>Lade Lernplattform …</p>
+      </div>
+    </main>
+  </div>
+  <div id="overlay-root"></div>
+  <noscript>Diese App benötigt JavaScript.</noscript>
+</body>
+</html>

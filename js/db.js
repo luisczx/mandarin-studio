@@ -23,6 +23,10 @@ export const DEFAULT_SETTINGS = {
   heritage: true,            // mit Mandarin aufgewachsen: Grundlagen kompakt
   dailyGoal: 20,
   onboarded: false,
+  readPinyin: 'off',         // off | new (nur ungelernte Wörter) | on
+  readGerman: 'off',         // off | word | line
+  readSize: 'm',
+  dailyMinutes: 10,
 };
 
 let settingsCache = null;

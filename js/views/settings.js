@@ -1,5 +1,6 @@
-import { h, toggleRow, seg, toast, confirmDialog, today } from '../ui.js';
-import { getSettings, setSetting, exportAll, importAll, resetAll, kvGet, kvSet } from '../db.js';
+import { h, toggleRow, seg, toast, confirmDialog } from '../ui.js';
+import { getSettings, setSetting, importAll, resetAll, kvGet } from '../db.js';
+import { doExport } from '../backup.js';
 import { chineseVoices, speak, ttsAvailable } from '../tts.js';
 import { D } from '../data.js';
 
@@ -31,15 +32,6 @@ export async function render(view) {
     } catch (e) { toast('Import fehlgeschlagen: ' + e.message, 4000); }
   });
 
-  async function doExport() {
-    const data = await exportAll();
-    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
-    const a = h('a', { href: URL.createObjectURL(blob), download: `mandarin-studio-backup-${today()}.json` });
-    document.body.appendChild(a); a.click(); a.remove();
-    await kvSet('lastBackup', Date.now());
-    toast('Sicherung gespeichert (Download-Ordner).');
-  }
-
   const opacityIn = h('input', { type: 'range', min: '0.08', max: '0.5', step: '0.02', value: String(s.templateOpacity) });
   opacityIn.addEventListener('change', () => setSetting('templateOpacity', Number(opacityIn.value)));
   const widthIn = h('input', { type: 'range', min: '3', max: '14', step: '1', value: String(s.strokeWidth) });
@@ -61,7 +53,7 @@ export async function render(view) {
         h('div', { class: 'switch' }, h('div', { class: 's-label' }, 'Deckkraft der Vorlage'), opacityIn),
         h('div', { class: 'switch' }, h('div', null, h('div', { class: 's-label' }, 'Vollbild')), h('button', { class: 'btn small secondary', onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()) }, 'Umschalten'))),
       h('div', { class: 'card' }, h('h3', null, 'Sprachausgabe'),
-        h('p', { class: 'small muted' }, 'Web Speech API mit den Stimmen des Geräts (keine Muttersprachler-Aufnahmen). Auf Android: Einstellungen → Text-in-Sprache → Google, Sprachpaket „Chinesisch (Mandarin)“ installieren.'),
+        h('p', { class: 'small muted' }, 'Web Speech API mit den Stimmen des Geräts (keine Muttersprachler-Aufnahmen). Fehlt die chinesische Stimme: im Play Store „Spracherkennung und Sprachsynthese von Google“ installieren, dann in den Android-Einstellungen nach „Sprachausgabe“ oder „Text-in-Sprache“ suchen, Google als Modul wählen und über das Zahnrad die Sprachdaten für Chinesisch laden.'),
         h('label', { class: 'field' }, 'Stimme', voiceSel),
         h('div', { class: 'switch' }, h('div', { class: 's-label' }, 'Geschwindigkeit'), rateIn),
         h('button', { class: 'btn small secondary', onclick: () => speak('你好，我们一起学习汉语吧。') }, '🔊 Testen')),
@@ -72,7 +64,7 @@ export async function render(view) {
         h('button', { class: 'btn small danger mt-s', onclick: async () => { if (await confirmDialog('Lernstand löschen?', 'Alle Fortschritte, Listen und Einstellungen werden unwiderruflich gelöscht. Exportiere vorher eine Sicherung.', 'Alles löschen', 'danger')) { await resetAll(); location.reload(); } } }, 'Lernstand zurücksetzen'))),
     h('div', { class: 'card mt' }, h('h3', null, 'Über diese App · Quellen & Lizenzen'),
       h('div', { class: 'prose small' },
-        h('p', null, 'Mandarin Studio – Phase 1 + 2. Lehrplan: HSK 3.0 (GF0025-2021), Stufen 1–3. Eigener Code: GPL-3.0 (wegen HanziLookupJS).'),
+        h('p', null, 'Mandarin Studio – Phase 1 bis 3. Lehrplan: HSK 3.0 (GF0025-2021), Stufen 1–3. Eigener Code: GPL-3.0 (wegen HanziLookupJS).'),
         h('ul', null,
           h('li', null, 'Wortlisten HSK 3.0: drkameleon/complete-hsk-vocabulary (MIT).'),
           h('li', null, 'Wörterbuch & englische Bedeutungen: CC-CEDICT (CC BY-SA 4.0), MDBG.'),
@@ -80,7 +72,8 @@ export async function render(view) {
           h('li', null, 'Radikale/Zerlegung: Make Me a Hanzi dictionary.txt (LGPL-3.0).'),
           h('li', null, 'Strichfolge-Quiz & Animation: Hanzi Writer (MIT). Handschrifterkennung: HanziLookupJS (GPL-3.0, Daten mmah.json unter APL).'),
           h('li', null, 'Speicherung: Dexie.js (Apache-2.0).'),
-          h('li', null, `Deutsche Übersetzungen: kuratiert für HSK 1–3 (${[1, 2, 3].reduce((n, l) => n + D.words[l].filter((w) => w.c).length, 0)} Wörter), nicht muttersprachlich lektoriert.`)),
+          h('li', null, `Deutsche Übersetzungen: kuratiert für HSK 1–3 (${[1, 2, 3].reduce((n, l) => n + D.words[l].filter((w) => w.c).length, 0)} Wörter), nicht muttersprachlich lektoriert.`),
+          h('li', null, 'Geschichten: für diese App KI-gestützt geschrieben, nicht muttersprachlich lektoriert.')),
         h('p', null, 'Lizenztexte im Ordner LICENSES/ des Projekts.'))),
   );
 }

@@ -3,7 +3,7 @@ import { h, clear, shuffle, bar } from './ui.js';
 import { D, meaning, sentencesFor, segment } from './data.js';
 import { getSettings, db } from './db.js';
 import { reviewWord } from './srs.js';
-import { speak, speakBtn } from './tts.js';
+import { speak, speakBtn, chineseVoices } from './tts.js';
 import { writeTask } from './writing/task.js';
 
 export const MODES = {
@@ -15,6 +15,7 @@ export const MODES = {
   cloze: { label: 'Lückentext', short: 'Lücke' },
   order: { label: 'Vokabeln in Sätzen verwenden (Satzbau)', short: 'Satzbau' },
   write: { label: 'Schriftzeichen selbst schreiben', short: 'Schreiben' },
+  dictate: { label: 'Diktat: hören und schreiben', short: 'Diktat' },
   mixed: { label: 'Gemischt', short: 'Mix' },
 };
 
@@ -45,7 +46,7 @@ export function buildItems(words, mode, { max = 20, writeChars = true } = {}) {
       if (!s) { items.push({ type: 'zh-de', word: w }); continue; }
       items.push({ type: 'cloze', word: w, sentence: s });
     } else if (m === 'order') {
-      const s = shuffle(sentencesFor(w.h, 6).filter((x) => x.tokens.filter((t) => !t.punct).length >= 3 && x.tokens.length <= 10))[0];
+      const s = shuffle(sentencesFor(w.h, 12).filter((x) => x.src !== 'story' && x.tokens.filter((t) => !t.punct).length >= 3 && x.tokens.length <= 10))[0];
       if (s) items.push({ type: 'order', word: w, sentence: s });
       else items.push({ type: 'de-zh', word: w });
     } else if (m === 'write') {
@@ -213,8 +214,59 @@ async function renderItem(body, item, settings, done, advance) {
       task.el));
     return () => task.destroy();
   }
+  if (item.type === 'dictate') return renderDictation(body, w, settings, done, advance);
+  if (item.type === 'similar') {
+    const m = meaning(w, settings);
+    const prompt = h('div', { class: 'prompt-card' }, h('div', { class: 'prompt-type' }, 'Welches Zeichen gehört hierher?'),
+      h('div', { class: 'big-han' }, w.h.replace(item.char, '□')), h('div', { class: 'prompt-sub' }, w.p), h('div', { style: { fontSize: '19px', marginTop: '8px' } }, m.text));
+    mcItem(body, { prompt, options: item.options, correctIndex: item.options.indexOf(item.char), hanOptions: true, onAnswer: (ok) => { done(ok); prompt.querySelector('.big-han').textContent = w.h; speak(w.h); }, after: () => wordInfo(w, settings) }).addEventListener('click', advance);
+    return null;
+  }
   if (item.type === 'grammar') return renderGrammarExercise(body, item.ex, done, advance);
   return null;
+}
+
+/** Diktat: Wort hören, jedes Zeichen aus dem Gedächtnis schreiben. */
+function renderDictation(body, w, settings, done, advance) {
+  const chars = [...w.h];
+  const m = meaning(w, settings);
+  // Gleich klingende Wörter lassen sich nur über die Bedeutung unterscheiden.
+  const ambiguous = chars.length === 1 || [...D.wordMap.values()].some((x) => x.h !== w.h && x.p === w.p);
+  const noVoice = !chineseVoices().length;
+  const slots = chars.map(() => '□');
+  const line = h('div', { class: 'big-han' }, slots.join(''));
+  const hint = h('div', { class: 'mt-s', style: { fontSize: '19px' } }, ambiguous || noVoice ? m.text : h('button', { class: 'btn small ghost', onclick: () => { hint.textContent = m.text; } }, 'Bedeutung zeigen'));
+  const giveUp = h('button', { class: 'btn small ghost' }, 'Weiß ich nicht');
+  const area = h('div');
+  let k = 0, allOk = true, cur = null, dead = false;
+  body.append(h('div', { class: 'write-layout' },
+    h('div', { class: 'prompt-card' }, h('div', { class: 'prompt-type' }, 'Hör zu und schreibe das Wort'),
+      h('div', { class: 'btn-row', style: { justifyContent: 'center' } }, h('button', { class: 'btn', onclick: () => speak(w.h) }, '🔊 Anhören'), h('button', { class: 'btn secondary', onclick: () => speak(w.h, { rate: 0.5 }) }, 'Langsam')),
+      line, hint, noVoice ? h('div', { class: 'notice mt-s' }, `Keine chinesische Stimme gefunden. Statt Ton: ${w.p}`) : null,
+      h('div', { class: 'mt' }, giveUp)),
+    area));
+
+  async function nextChar() {
+    cur?.destroy(); cur = null;
+    if (k >= chars.length) {
+      giveUp.remove();
+      await done(allOk);
+      area.replaceChildren(h('div', { class: 'card' }, h('h3', null, allOk ? 'Alles richtig!' : 'Noch nicht ganz.'), wordInfo(w, settings), h('div', { class: 'row mt', style: { justifyContent: 'flex-end' } }, h('button', { class: 'btn', onclick: advance }, 'Weiter →'))));
+      return;
+    }
+    let first = true;
+    const at = k;
+    const reveal = () => { slots[at] = chars[at]; line.textContent = slots.join(''); };
+    const task = await writeTask({ char: chars[at], mode: 'memory', onNext: () => { reveal(); k++; nextChar(); }, autoNextLabel: at < chars.length - 1 ? 'Nächstes Zeichen →' : 'Fertig →',
+      onResult: (r) => { if (first) { first = false; if (!r.recognized) allOk = false; } if (r.recognized) reveal(); } });
+    if (dead) { task.destroy(); return; }
+    cur = task;
+    area.replaceChildren(h('p', { class: 'small muted', style: { marginTop: 0, textAlign: 'center' } }, `Zeichen ${at + 1} von ${chars.length}`), task.el);
+    giveUp.onclick = async () => { allOk = false; reveal(); (await import('./writing/task.js')).showAnimationModal(chars[at]); k++; nextChar(); };
+  }
+  nextChar();
+  if (!noVoice) speak(w.h);
+  return () => { dead = true; cur?.destroy(); };
 }
 
 export function renderGrammarExercise(body, ex, done, advance) {
@@ -239,7 +291,7 @@ export function resultsView(results, { title = 'Auswertung', onRetry, backHref =
     wrong.length ? h('div', { class: 'card mt' }, h('h3', null, 'Fehleranalyse'), h('p', { class: 'small muted' }, 'Diese Inhalte werden in der Wiederholung bevorzugt abgefragt.'),
       wrong.map((r) => {
         const w = r.item.word;
-        const label = r.item.type === 'write' ? `Zeichen ${r.item.char} schreiben` : r.item.sentence ? 'Satz' : MODES[r.item.type]?.short || r.item.type;
+        const label = r.item.type === 'write' ? `Zeichen ${r.item.char} schreiben` : r.item.type === 'similar' ? 'Ähnliche Zeichen' : r.item.sentence ? 'Satz' : MODES[r.item.type]?.short || r.item.type;
         return h('div', { class: 'list-row' }, h('span', { class: 'mid-han', style: { fontSize: '28px', minWidth: '70px' } }, r.item.char || (w ? w.h : '')), h('div', { style: { flex: 1 } }, h('div', null, w ? `${w.p} – ${w.de || w.en}` : (r.item.sentence?.zh || r.item.ex?.zh || r.item.ex?.q || '')), h('div', { class: 'tiny muted' }, label)), w ? speakBtn(w.h) : null);
       })) : h('div', { class: 'notice info mt' }, 'Keine Fehler – sehr gut!'),
     h('div', { class: 'btn-row mt' }, onRetry ? h('button', { class: 'btn secondary', onclick: onRetry }, 'Nochmal üben') : null, h('a', { class: 'btn', href: backHref }, backLabel)));

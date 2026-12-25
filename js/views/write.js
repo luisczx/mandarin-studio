@@ -42,7 +42,7 @@ export async function render(view) {
   view.append(
     h('div', { class: 'page-head' },
       h('div', null, h('h1', null, 'Schriftzeichen schreiben'), h('p', { class: 'lead' }, `${Object.keys(D.chars).length} Zeichen aus HSK 1–3 · Strichfolge, Nachzeichnen, geführtes und freies Schreiben mit Handschrifterkennung.`)),
-      h('a', { class: 'btn', href: '#/review?type=chars' }, due ? `${due} Zeichen wiederholen` : 'Schreibwiederholung')),
+      h('div', { class: 'btn-row' }, h('a', { class: 'btn secondary', href: '#/similar' }, 'Zeichen vergleichen'), h('a', { class: 'btn', href: '#/review?type=chars' }, due ? `${due} Zeichen wiederholen` : 'Schreibwiederholung'))),
     h('div', { class: 'row mb' },
       seg(LEVELS.map((l) => ({ value: l, label: LEVEL_INFO[l].name })), level, (v) => { level = v; kvSet('writeLevel', v); draw(); }),
       seg([{ value: 'all', label: 'Alle' }, { value: 'new', label: 'Neu' }, { value: 'learning', label: 'In Arbeit' }, { value: 'unsure', label: 'Unsicher' }, { value: 'mastered', label: 'Beherrscht' }], filter, (v) => { filter = v; draw(); }),

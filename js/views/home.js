@@ -2,6 +2,7 @@ import { h, bar, ring, today } from '../ui.js';
 import { computeProgress } from '../progress.js';
 import { getSettings, setSetting } from '../db.js';
 import { LEVEL_INFO, D } from '../data.js';
+import { backupReminder } from '../backup.js';
 
 export async function render(view) {
   const [p, s] = await Promise.all([computeProgress(), getSettings()]);
@@ -41,12 +42,14 @@ export async function render(view) {
   const tile = (href, ico, title, sub, disabled) => h(disabled ? 'div' : 'a', { class: 'tile' + (disabled ? ' disabled' : ''), href: disabled ? null : href },
     h('div', { class: 't-ico' }, ico), h('div', { class: 't-title' }, title), h('div', { class: 't-sub' }, sub));
 
+  const reminder = await backupReminder();
   view.append(
     h('div', { class: 'page-head' }, h('div', null, h('div', { class: 'eyebrow' }, new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })), h('h1', null, greet + '！'), h('p', { class: 'lead' }, `${LEVEL_INFO[p.currentLevel].name} · ${LEVEL_INFO[p.currentLevel].title}${p.streak > 1 ? ` · ${p.streak} Tage in Folge` : ''}`))),
-    onboarding,
+    onboarding || '',
+    reminder || '',
     h('div', { class: 'hero' },
       h('div', null, h('div', { class: 'eyebrow' }, 'Weiterlernen'), h('h2', null, cont.title), h('p', null, cont.sub)),
-      h('a', { class: 'btn', href: cont.href }, cont.btn + ' →')),
+      h('div', { class: 'btn-row' }, h('a', { class: 'btn', href: '#/today' }, 'Tagesplan starten'), h('a', { class: 'btn hero-2', href: cont.href }, cont.btn + ' →'))),
     h('div', { class: 'grid cols-4 mt' },
       statCard('Gesamtfortschritt', ring(p.overall), `${p.doneLessons} / ${p.totalLessons} Lektionen`),
       statCard('Schriftzeichen', h('div', { class: 'stat' }, h('div', { class: 'v' }, p.charsMastered), h('div', { class: 'k' }, `beherrscht · ${p.charsPracticed} geübt · ${p.charsUnsure} unsicher`)), bar((p.charsMastered / p.totalChars) * 100, 'ok')),
@@ -55,12 +58,13 @@ export async function render(view) {
     h('h2', { class: 'mt' }, 'Lernbereiche'),
     h('div', { class: 'grid cols-4' },
       tile('#/path', '路', 'Mein Lernpfad', 'HSK 1–3 in Kapiteln und Lektionen'),
-      tile('#/vocab', '词', 'Vokabeltrainer', '8 Übungsarten, Spaced Repetition'),
+      tile('#/vocab', '词', 'Vokabeltrainer', '9 Übungsarten mit Diktat, Spaced Repetition'),
       tile('#/write', '写', 'Schriftzeichen schreiben', 'Nachzeichnen, Strichfolge, aus dem Gedächtnis'),
       tile('#/grammar', '法', 'Grammatik', `${p.grammarDone} von ${D.grammar.length} Punkten abgeschlossen`),
       tile('#/review', '复', 'Wiederholungen', `${p.dueChars} Zeichen · ${p.dueWords} Vokabeln fällig`),
       tile('#/stats', '绩', 'Lernfortschritt', 'Statistik und Lernhistorie'),
-      tile(null, '读', 'Lesebereich & Geschichten', 'Folgt in Phase 3', true),
+      tile('#/read', '读', 'Lesen', `${D.stories.length} Geschichten und Texte aus deinen Wörtern`),
+      tile('#/similar', '似', 'Zeichen vergleichen', 'Ähnliche Zeichen und Bausteine'),
       tile(null, '听', 'Hörverständnis', 'Folgt in Phase 4', true)),
     h('div', { class: 'card mt' }, h('div', { class: 'row between' }, h('h3', { style: { margin: 0 } }, 'Lernhistorie'), h('span', { class: 'small muted' }, 'letzte 14 Tage')), h('div', { class: 'mt-s' }, hist)),
   );

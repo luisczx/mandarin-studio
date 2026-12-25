@@ -1,6 +1,7 @@
-// Lektion: Einführung → Vokabeln → Schriftzeichen → Grammatik → (Lesen/Hören folgen) → Abschlusstest → Auswertung.
+// Lektion: Einführung → Vokabeln → Schriftzeichen → Grammatik → Lesen → (Hören folgt) → Abschlusstest → Auswertung.
 import { h, clear, shuffle, modal } from '../ui.js';
-import { D, LEVEL_INFO, meaning } from '../data.js';
+import { D, LEVEL_INFO, meaning, sentencesFor, parseText } from '../data.js';
+import { createReader, knownWords } from '../reader.js';
 import { db, getSettings, logEvent } from '../db.js';
 import { speakBtn } from '../tts.js';
 import { runSession, buildItems, resultsView } from '../exercises.js';
@@ -20,14 +21,17 @@ export async function render(view, parts) {
   const save = async () => { state.updated = Date.now(); await db.lessons.put(state); };
   await save();
 
+  // Lesesätze: je Wort der Lektion bis zu zwei Sätze, ohne Dopplungen
+  const readLines = [...new Map(L.words.flatMap((x) => sentencesFor(x, 2)).map((s) => [s.zh, s])).values()].slice(0, 8);
+
   const STEPS = [
     { id: 'intro', label: '1 Einführung' },
     { id: 'vocab', label: '2 Vokabeln' },
     { id: 'write', label: `3 Schreiben (${L.newChars.length})`, skip: !L.newChars.length },
     { id: 'grammar', label: '4 Grammatik', skip: !L.grammar.length },
-    { id: 'reading', label: 'Lesen', locked: 'Phase 3' },
+    { id: 'reading', label: '5 Lesen', skip: !readLines.length },
     { id: 'listening', label: 'Hören', locked: 'Phase 4' },
-    { id: 'test', label: '5 Test' },
+    { id: 'test', label: '6 Test' },
   ].filter((s) => !s.skip);
 
   const pills = h('div', { class: 'steps' });
@@ -57,7 +61,7 @@ export async function render(view, parts) {
     drawPills();
     clear(body);
     window.scrollTo(0, 0);
-    const fn = { intro, vocab, write, grammar, test }[stepId];
+    const fn = { intro, vocab, write, grammar, reading, test }[stepId];
     const r = await fn();
     if (r && r.destroy) cleanup = () => r.destroy();
   }
@@ -107,9 +111,26 @@ export async function render(view, parts) {
     const exBox = h('div', { class: 'mt' });
     body.append(h('h2', null, g.title), grammarDetail(g), exBox);
     exBox.appendChild(h('button', { class: 'btn', onclick: () => grammarExercises(exBox, g, (r) => {
-      clear(exBox).append(resultsView(r, { title: 'Grammatikübung' }), h('div', { class: 'row mt', style: { justifyContent: 'flex-end' } }, h('button', { class: 'btn', onclick: () => complete('grammar') }, 'Weiter: Abschlusstest →')));
+      clear(exBox).append(resultsView(r, { title: 'Grammatikübung' }), h('div', { class: 'row mt', style: { justifyContent: 'flex-end' } }, h('button', { class: 'btn', onclick: () => complete('grammar') }, 'Weiter →')));
       exBox.querySelector('.btn-row')?.remove();
     }) }, 'Übungen starten'));
+  }
+
+  async function reading() {
+    const known = await knownWords();
+    for (const x of L.words) known.add(x);
+    // Satzbank-Sätze haben Pinyin für den ganzen Satz. Je Wort zeigen wir es nur, wenn die Lesungen genau übereinstimmen.
+    const plain = (x) => x.toLowerCase().replace(/[^\p{L}]/gu, '');
+    const lines = readLines.map((s) => {
+      if (s.src === 'story') return { tokens: s.tokens, zh: s.zh, de: s.de };
+      const tokens = parseText(s.zh);
+      if (plain(tokens.map((t) => t.p || '').join('')) === plain(s.py)) return { tokens, zh: s.zh, de: s.de };
+      return { ...s, tokens: tokens.map((t) => (t.punct ? t : { ...t, p: '' })) };
+    });
+    const r = await createReader(lines, { known });
+    body.append(h('p', { class: 'muted' }, 'Sätze mit den Wörtern dieser Lektion. Lies sie zuerst ohne Hilfe und blende Pinyin oder Deutsch nur bei Bedarf ein.'), r.el,
+      h('div', { class: 'row mt', style: { justifyContent: 'flex-end' } }, h('button', { class: 'btn', onclick: async () => { await logEvent('reading', L.id, true); complete('reading'); } }, 'Weiter: Abschlusstest →')));
+    return r;
   }
 
   async function test() {

@@ -1,4 +1,4 @@
-# Mandarin Studio – HSK 1–3 (Phase 1 + 2)
+# Mandarin Studio – HSK 1–3 (Phase 1 bis 3)
 
 Progressive Web App zum Lernen von Mandarin (vereinfachte Zeichen) nach **HSK 3.0 (Standard GF0025-2021), Stufen 1–3**.
 Optimiert für Tablet + Stift (Xiaomi Pad 7S Pro / Focus Pen Pro). Schwerpunkt: Schriftzeichen lesen und schreiben.
@@ -12,13 +12,16 @@ js/app.js                                    Navigation + Hash-Router (#/home, #
 js/db.js                                     IndexedDB über Dexie: kv, words, chars, lessons, grammar, log; JSON-Backup
 js/srs.js                                    Spaced Repetition (SM-2-Variante) für Vokabeln und Zeichen
 js/data.js                                   lädt Daten, baut Lernpfad (Stufe → Kapitel → Lektion), Segmentierung, Satzbank
-js/exercises.js                              Übungsmaschine (8 Vokabel-Übungsarten, Grammatik, Schreiben)
+js/exercises.js                              Übungsmaschine (9 Vokabel-Übungsarten inkl. Diktat, Grammatik, Schreiben)
 js/writing/pad.js                            Schreibfläche: Pointer Events, Stiftdruck, Handballen-Unterdrückung, Radierer
 js/writing/strokes.js                        SVG-Vorlage, Strichfolge-Animation, Strichfolge-Bewertung (Heuristik)
 js/writing/recognize.js                      Handschrifterkennung (HanziLookupJS, offline) + 4 Ergebnisklassen
 js/writing/task.js                           Schreibaufgaben: Nachzeichnen, frei mit Hinweis, Gedächtnis, geführt (Hanzi Writer)
 js/views/*.js                                Seiten: Start, Lernpfad, Lektion, Vokabeln, Schreiben, Zeichen, Grammatik, …
-js/content/*.js                              Grammatik (37 Punkte) und Satzbank (eigene Inhalte)
+js/reader.js                                 Lesetext mit Schaltern für Pinyin, Deutsch, Schriftgröße
+js/generate.js                               Kurztexte aus gelernten Wörtern (Satzbausteine, offline, ohne KI)
+js/backup.js                                 Export und Sicherungs-Erinnerung
+js/content/*.js                              Grammatik (37 Punkte), Satzbank und 15 Geschichten (eigene Inhalte)
 data/words.json  chars.json  dict.json       aufbereitete Daten (siehe tools/build-data.ps1)
 data/strokes/level-N.json                    Strichdaten der 899 Lehrplan-Zeichen
 tools/curated/level-*.tsv                    kuratierte Pinyin + deutsche Bedeutungen + Hinweise (HSK 1–3)
@@ -33,8 +36,8 @@ Erweiterung über HSK 3 hinaus: `LEVELS` in `js/data.js` erweitern, Wortliste in
 **Phase 1 – Fundament**
 - Dashboard mit „Weiterlernen“ (angefangene Lektion → fällige Wiederholungen → nächste Lektion), Statistik, 14-Tage-Historie
 - Lernpfad HSK 1–3: 222 Lektionen à 10 Wörter in 38 Kapiteln, neue Zeichen je Lektion, Grammatik verteilt
-- Lektionsablauf: Einführung → Vokabeln → Schreiben → Grammatik → Abschlusstest (Bestehen ab 60 %) → Fehleranalyse → gespeichert
-- Vokabeltrainer: Abrufen (Karteikarte), 中→DE, DE→中, Pinyin→Zeichen, Zeichen→Lesung, Lückentext, Satzbau, Schreiben, Gemischt; Auswahl nach Stufe/Lektionen/fällig/schwierig/„Meine Liste“; Wortliste mit Suche und Detailansicht
+- Lektionsablauf: Einführung → Vokabeln → Schreiben → Grammatik → Lesen → Abschlusstest (Bestehen ab 60 %) → Fehleranalyse → gespeichert
+- Vokabeltrainer: Abrufen (Karteikarte), 中→DE, DE→中, Pinyin→Zeichen, Zeichen→Lesung, Lückentext, Satzbau, Schreiben, Diktat, Gemischt; Auswahl nach Stufe/Lektionen/fällig/schwierig/„Meine Liste“; Wortliste mit Suche und Detailansicht
 - Spaced Repetition für Vokabeln und Zeichen (schwierige häufiger)
 - Grammatik: 37 Punkte (HSK 1: 15, HSK 2: 12, HSK 3: 10) mit Erklärung, Satzstruktur, Beispielen (Pinyin, Deutsch), typischen Fehlern, Vergleich, Übungen
 - Pinyin-Vorkurs (kompakt, überspringbar) mit Tonhörübung
@@ -50,14 +53,21 @@ Erweiterung über HSK 3 hinaus: `LEVELS` in `js/data.js` erweitern, Wortliste in
 - Schreibfortschritt je Zeichen: Status (neu/in Arbeit/unsicher/beherrscht), Versuche, Erkennungsquote, Gedächtnis-Treffer, häufige Verwechslungen, Strichfolgefehler, letzte Wiederholung, nächste Fälligkeit
 - „Freies Schreiben“: beliebiges Zeichen schreiben und erkennen lassen
 
+**Phase 3 – Lesen**
+- 15 Geschichten (je 5 pro Stufe) mit Verständnisfragen; Pinyin (aus / nur neue Wörter / an), Deutsch (aus / pro Wort / pro Satz) und Schriftgröße einstellbar
+- Kurztexte aus gelernten Wörtern; eigene Texte einfügen (Format „中文 | Deutsch“) samt kopierbarer Anfrage an Claude
+- Zeichen vergleichen (ähnliche Zeichen, eigene Verwechslungen) und Zeichen nach Bausteinen
+- Tagesplan (5/10/20 Minuten), Sicherungs-Erinnerung
+
 ## Bekannte Einschränkungen (transparent)
+- **Geschichten**: KI-gestützt geschrieben, nicht muttersprachlich lektoriert. Die Kurztexte aus gelernten Wörtern beruhen auf sechs Satzgerüsten und wiederholen sich mit der Zeit.
 - **Deutsche Bedeutungen**: Alle 2 209 Wörter (HSK 1–3) sind kuratiert: Pinyin in der gebräuchlichen Lesung (一/不 mit Tonsandhi), deutsche Bedeutung, Hinweise zu Gebrauch und Mehrfachlesungen. Die Übersetzungen sind von Hand (KI-gestützt) erstellt und nicht von einem Muttersprachler lektoriert – Fehler bitte melden. Englisch (CC-CEDICT) bleibt in den Einstellungen wählbar.
-- **Beispielsätze**: aus Grammatik + Satzbank (~100 Sätze); viele Wörter haben noch keinen Beispielsatz.
+- **Beispielsätze**: aus Grammatik, Satzbank und Geschichten (294 Sätze); viele Wörter haben noch keinen Beispielsatz.
 - **Audio**: Sprachausgabe des Geräts (Web Speech API), keine Muttersprachler-Aufnahmen.
 - **Erkennung**: In Tests mit simulierter, verzerrter Handschrift ~80 % Treffer auf Platz 1, ~90 % unter den Top 3; echte Stifteingabe ist auf dem Tablet zu prüfen. Die Strichfolge-Bewertung im freien Modus ist eine Heuristik; der geführte Modus (Hanzi Writer) ist strenger.
 - **Wortzahl**: 506/750/953 statt offiziell 500/772/973 (die Quelle trennt/vereint einige Varianten).
 - **Grammatik**: Auswahl, deckt das offizielle Verzeichnis noch nicht vollständig ab.
-- Noch nicht gebaut: Lesebereich/Geschichten (Phase 3), Hörverständnis/Aussprache/YouTube (Phase 4), Cloud-Sync.
+- Noch nicht gebaut: Hörverständnis/Aussprache/YouTube (Phase 4), Cloud-Sync.
 
 ## Auf dem Tablet testen (GitHub Pages)
 1. Neues GitHub-Repository anlegen, **alle Dateien dieses Ordners** hochladen (Weboberfläche: „Add file → Upload files“ – Ordner per Drag & Drop).

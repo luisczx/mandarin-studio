@@ -1,6 +1,7 @@
 // Lädt Lerninhalte und baut daraus Lernpfad, Zeichenliste und Satzbank.
 import { GRAMMAR } from './content/grammar.js';
 import { SENTENCES } from './content/sentences.js';
+import { STORIES } from './content/stories.js';
 
 export const LESSON_SIZE = 10;
 export const CHAPTER_SIZE = 6;
@@ -23,6 +24,7 @@ export const D = {
   grammar: GRAMMAR,
   grammarMap: new Map(GRAMMAR.map((g) => [g.id, g])),
   sentences: [],
+  stories: [],
   dict: null,
   strokes: {},
   maxWordLen: 4,
@@ -44,6 +46,7 @@ export async function loadCore() {
   }
   D.maxWordLen = Math.max(...[...D.wordMap.keys()].map((k) => k.length));
   buildLessons();
+  buildStories();
   buildSentences();
 }
 
@@ -83,6 +86,31 @@ function buildLessons() {
   }
 }
 
+// Häufige Wörter in Lesetexten, die nicht als eigener Eintrag in HSK 1–3 stehen: [Pinyin, Deutsch]
+const EXTRA = {
+  火车站: ['huǒchēzhàn', 'Bahnhof'], 着急: ['zháojí', 'besorgt'], 风景: ['fēngjǐng', 'Landschaft'], 安慰: ['ānwèi', 'trösten'], 祝贺: ['zhùhè', 'gratulieren'],
+  却: ['què', 'jedoch'], 得意: ['déyì', 'stolz auf sich'], 另: ['lìng', 'anderer'], 撞: ['zhuàng', 'stoßen'], 运气: ['yùnqi', 'Glück'], 几乎: ['jīhū', 'fast'],
+  寄: ['jì', 'schicken'], 声: ['shēng', 'Geräusch'], 咚: ['dōng', 'bumm'], 脱: ['tuō', 'ausziehen'], 附近: ['fùjìn', 'Nähe'], 激动: ['jīdòng', 'aufgewühlt'],
+  小王: ['Xiǎo Wáng', '(Name)'], 小李: ['Xiǎo Lǐ', '(Name)'], 李: ['Lǐ', '(Name)'], 王: ['Wáng', '(Name)'], 睡不着: ['shuì bu zháo', 'nicht einschlafen'],
+  天天: ['tiāntiān', 'jeden Tag'], 每天: ['měi tiān', 'jeden Tag'], 不管: ['bùguǎn', 'egal'], 坏事: ['huàishì', 'schlechte Sache'], 回信: ['huíxìn', 'Antwortbrief'],
+  年轻人: ['niánqīngrén', 'junge Leute'], 看看: ['kànkan', 'ansehen'], 德国: ['Déguó', 'Deutschland'], 雨伞: ['yǔsǎn', 'Regenschirm'],
+};
+// Stellen, an denen die Längstmatch-Suche falsch trennt: [Wort, danach, Ergebnis] bzw. mit Vorgänger.
+const RESPLIT = [['有时', '间', ['有', '时间']], ['十分', '钟', ['十', '分钟']], ['在家', '里', ['在', '家里']], ['走过', '来', ['走', '过来']], ['走过', '去', ['走', '过去']]];
+const token = (t) => ({ t, w: D.wordMap.get(t) || null });
+function fixSplits(toks) {
+  const out = [];
+  for (let i = 0; i < toks.length; i++) {
+    const a = toks[i], b = toks[i + 1], prev = out[out.length - 1];
+    const r = b && RESPLIT.find((x) => x[0] === a.t && x[1] === b.t);
+    if (r) { out.push(...r[2].map(token)); i++; }
+    else if (a.t === '个人' && prev && /[一两二三四五六七八九十几这那每]$/.test(prev.t)) out.push(token('个'), token('人'));
+    else if (a.t === '马上' && prev?.t === '从') out.push(token('马'), token('上'));
+    else out.push(a);
+  }
+  return out;
+}
+
 // Greedy-Längstmatch-Segmentierung mit dem HSK-Wortschatz.
 export function segment(text) {
   const out = [];
@@ -93,21 +121,92 @@ export function segment(text) {
     let found = null;
     for (let len = Math.min(D.maxWordLen, text.length - i); len >= 1; len--) {
       const s = text.substr(i, len);
-      if (D.wordMap.has(s)) { found = s; break; }
+      if (D.wordMap.has(s) || EXTRA[s]) { found = s; break; }
     }
     if (!found) found = ch;
     out.push({ t: found, w: D.wordMap.get(found) || null });
     i += found.length;
   }
-  return out;
+  return fixSplits(out);
+}
+
+// ---------- Lesetexte: Zeichenkette → Wörter mit Pinyin und Kurzbedeutung ----------
+const PARTICLES = { 的: '·', 地: '·', 得: '·', 着: '·', 了: '·', 吧: '(Vorschlag)', 呢: '·', 吗: '(Frage)', 啊: '·' };
+export function shortGloss(w) {
+  if (!w) return '';
+  if (PARTICLES[w.h]) return PARTICLES[w.h];
+  const first = (w.de || w.en || '').split(';')[0].trim();
+  if (/^(\S+ )?Zählwort/.test(first)) return '(Zählwort)';
+  if (/^Präfix/.test(first)) return '·';
+  const bare = first.replace(/\([^)]*\)/g, '').trim();
+  return (bare || first).split(',')[0].trim();
+}
+
+const TONES = ['āēīōūǖĀĒĪŌŪ', 'áéíóúǘÁÉÍÓÚ', 'ǎěǐǒǔǚǍĚǏǑǓ', 'àèìòùǜÀÈÌÒÙ'];
+function firstTone(p) {
+  const syl = syllables(p || '')[0] || '';
+  for (const ch of syl) { const i = TONES.findIndex((t) => t.includes(ch)); if (i >= 0) return i + 1; }
+  return 0;
+}
+const NUM = /[第零一二三四五六七八九十]$/;
+function applySandhi(toks) {
+  toks.forEach((t, i) => {
+    if (t.t !== '一' && t.t !== '不') return;
+    const n = toks[i + 1], prev = toks[i - 1];
+    if (!n || n.punct) return;
+    const tone = firstTone(n.p);
+    if (t.t === '不') { if (tone === 4) t.p = 'bú'; return; }
+    if ((prev && NUM.test(prev.t)) || /^[月号二三四五六七八九十]/.test(n.t)) return;
+    t.p = n.t === '个' || tone === 4 ? 'yí' : 'yì';
+  });
+  return toks;
+}
+
+/** [词|pinyin|Deutsch] legt ein Wort ausdrücklich fest, alles andere wird automatisch segmentiert. */
+export function parseText(text) {
+  const out = [];
+  const plain = (s) => { for (const t of segment(s)) out.push(t.punct ? t : { ...t, p: t.w?.p || EXTRA[t.t]?.[0] || '', g: shortGloss(t.w) || EXTRA[t.t]?.[1] || '' }); };
+  const re = /\[([^\]|]+)(?:\|([^\]|]*))?(?:\|([^\]]*))?\]/g;
+  let last = 0;
+  for (let m; (m = re.exec(text));) {
+    plain(text.slice(last, m.index));
+    const w = D.wordMap.get(m[1]) || null;
+    out.push({ t: m[1], w, p: m[2] || w?.p || '', g: m[3] || shortGloss(w), fixed: !!m[2] });
+    last = re.lastIndex;
+  }
+  plain(text.slice(last));
+  return applySandhi(out);
+}
+
+const PUNCT = { '。': '.', '，': ',', '！': '!', '？': '?', '：': ':', '；': ';', '、': ',', '…': '…', '“': '„', '”': '“' };
+export function tokensPinyin(toks) {
+  let s = '';
+  let open = true;
+  for (const t of toks) {
+    if (t.punct) { if (t.t === '“') { s += (s && !s.endsWith(' ') ? ' ' : '') + '„'; open = true; } else s += PUNCT[t.t] ?? t.t; continue; }
+    s += (open ? '' : ' ') + t.p;
+    open = false;
+  }
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function buildStories() {
+  D.stories = STORIES.map((s) => {
+    const lines = s.lines.map(([zh, de]) => { const tokens = parseText(zh); return { tokens, zh: tokens.map((t) => t.t).join(''), de }; });
+    return { ...s, titleTokens: parseText(s.title), lines, count: lines.reduce((n, l) => n + [...l.zh].filter((c) => /[㐀-鿿]/.test(c)).length, 0), vocab: [...new Set(lines.flatMap((l) => l.tokens.filter((t) => t.w).map((t) => t.t)))] };
+  });
 }
 
 function buildSentences() {
   const all = [];
   for (const g of GRAMMAR) for (const e of g.examples || []) all.push({ ...e, src: g.id, level: g.level });
   for (const s of SENTENCES) all.push({ ...s, src: 'bank' });
+  for (const st of D.stories) for (const l of st.lines) {
+    if (l.zh.startsWith('“') || l.tokens.filter((t) => !t.punct).length < 4) continue;
+    all.push({ zh: l.zh, py: tokensPinyin(l.tokens), de: l.de, src: 'story', level: st.level, tokens: l.tokens });
+  }
   const seen = new Set();
-  D.sentences = all.filter((s) => (seen.has(s.zh) ? false : seen.add(s.zh))).map((s) => ({ ...s, tokens: segment(s.zh) }));
+  D.sentences = all.filter((s) => (seen.has(s.zh) ? false : seen.add(s.zh))).map((s) => ({ ...s, tokens: s.tokens || segment(s.zh) }));
 }
 
 export function sentencesFor(h, max = 3) {

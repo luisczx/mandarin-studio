@@ -1,8 +1,8 @@
 // Lese-Ansicht: Zeichen mit zuschaltbarem Pinyin und Deutsch, Wort antippen, vorlesen lassen.
 import { h, seg, modal } from './ui.js';
-import { D } from './data.js';
+import { D, LEVEL_INFO } from './data.js';
 import { db, getSettings, setSetting } from './db.js';
-import { speak, speakBtn } from './tts.js';
+import { speak, speakBtn, speakIcon } from './tts.js';
 
 /** Gelernte Wörter: mindestens einmal richtig beantwortet oder aus abgeschlossenen Lektionen. */
 export async function knownWords() {
@@ -45,7 +45,7 @@ export async function createReader(lines, { known = null, controls = true } = {}
 
   const onWord = async (t) => {
     if (t.w && !t.fixed) { const { wordModal } = await import('./views/lesson.js'); wordModal(t.w, s); return; }
-    modal({ title: null, body: h('div', null, h('div', { class: 'row' }, h('span', { class: 'big-han', style: { fontSize: '56px' } }, t.t), speakBtn(t.t)), h('div', { style: { fontSize: '22px' } }, t.p), h('div', { style: { fontSize: '19px' } }, t.g), !t.w ? h('p', { class: 'small muted' }, 'Nicht in der HSK-1–3-Wortliste.') : null) });
+    modal({ title: null, body: h('div', null, h('div', { class: 'row' }, h('span', { class: 'big-han', style: { fontSize: '56px' } }, t.t), speakBtn(t.t)), h('div', { style: { fontSize: '22px' } }, t.p), h('div', { style: { fontSize: '19px' } }, t.g), !t.w ? h('p', { class: 'small muted' }, D.wordMap.has(t.t) ? `Gehört zur Wortliste ${LEVEL_INFO[D.wordMap.get(t.t).level].name}.` : 'Steht nicht als eigener Eintrag in den HSK-Wortlisten.') : null) });
   };
 
   const rows = lines.map((l) => {
@@ -58,8 +58,10 @@ export async function createReader(lines, { known = null, controls = true } = {}
   });
 
   let playing = 0;
-  const playBtn = h('button', { class: 'btn small secondary' }, '🔊 Vorlesen');
-  const stop = () => { if (!playing) return; playing = 0; window.speechSynthesis?.cancel(); rows.forEach((r) => r.classList.remove('now')); playBtn.textContent = '🔊 Vorlesen'; };
+  const playLabel = () => playBtn.replaceChildren(speakIcon(), 'Vorlesen');
+  const playBtn = h('button', { class: 'btn small secondary' });
+  playLabel();
+  const stop = () => { if (!playing) return; playing = 0; window.speechSynthesis?.cancel(); rows.forEach((r) => r.classList.remove('now')); playLabel(); };
   playBtn.addEventListener('click', async () => {
     if (playing) { stop(); return; }
     const run = playing = Date.now();

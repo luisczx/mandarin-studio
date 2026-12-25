@@ -1,6 +1,6 @@
-# Mandarin Studio – HSK 1–3 (Phase 1 bis 3)
+# Mandarin Studio – HSK 1–9 (Phase 1 bis 3)
 
-Progressive Web App zum Lernen von Mandarin (vereinfachte Zeichen) nach **HSK 3.0 (Standard GF0025-2021), Stufen 1–3**.
+Progressive Web App zum Lernen von Mandarin (vereinfachte Zeichen) nach **HSK 3.0 (Standard GF0025-2021), Stufen 1–9** (7–9 als gemeinsame Stufe wie im Standard).
 Optimiert für Tablet + Stift (Xiaomi Pad 7S Pro / Focus Pen Pro). Schwerpunkt: Schriftzeichen lesen und schreiben.
 
 ## Architektur
@@ -21,25 +21,27 @@ js/views/*.js                                Seiten: Start, Lernpfad, Lektion, V
 js/reader.js                                 Lesetext mit Schaltern für Pinyin, Deutsch, Schriftgröße
 js/generate.js                               Kurztexte aus gelernten Wörtern (Satzbausteine, offline, ohne KI)
 js/backup.js                                 Export und Sicherungs-Erinnerung
-js/content/*.js                              Grammatik (37 Punkte), Satzbank und 15 Geschichten (eigene Inhalte)
-data/words.json  chars.json  dict.json       aufbereitete Daten (siehe tools/build-data.ps1)
-data/strokes/level-N.json                    Strichdaten der 899 Lehrplan-Zeichen
+js/content/*.js                              Grammatik (61 Punkte), Satzbank und 21 Geschichten (eigene Inhalte)
+data/words.json  chars.json  dict.json       aufbereitete Daten HSK 1–3 (siehe tools/build-data.ps1)
+data/words-high.json  chars-high.json        dasselbe für HSK 4–9 (siehe tools/build-levels-high.ps1)
+data/strokes/level-N.json                    Strichdaten der 2 970 Lehrplan-Zeichen (level-7 = HSK 7–9)
 tools/curated/level-*.tsv                    kuratierte Pinyin + deutsche Bedeutungen + Hinweise (HSK 1–3)
+tools/curated/level-4.txt … level-7.txt      dasselbe für HSK 4–6 (Format Wort=Deutsch); level-7 nur Lesungen
 tools/build-data.ps1, tools/serve.ps1        Datenaufbereitung, lokaler Testserver
 ```
 
 Kein Build-Schritt, keine Server-Komponente: Die Seite läuft als statische Dateien auf GitHub Pages.
-Erweiterung über HSK 3 hinaus: `LEVELS` in `js/data.js` erweitern, Wortliste in `tools/build-data.ps1` ergänzen, Grammatikdatei `grammar-4.js` anlegen.
+Deutsche Bedeutungen für HSK 7–9 ergänzen: Zeilen `Wort=Deutsch` in `tools/curated/level-7.txt` eintragen und `tools/build-levels-high.ps1` ausführen.
 
 ## Stand: implementiert
 
 **Phase 1 – Fundament**
 - Dashboard mit „Weiterlernen“ (angefangene Lektion → fällige Wiederholungen → nächste Lektion), Statistik, 14-Tage-Historie
-- Lernpfad HSK 1–3: 222 Lektionen à 10 Wörter in 38 Kapiteln, neue Zeichen je Lektion, Grammatik verteilt
+- Lernpfad HSK 1–9: 1 100 Lektionen à 10 Wörter in 186 aufklappbaren Kapiteln, neue Zeichen je Lektion, Grammatik verteilt
 - Lektionsablauf: Einführung → Vokabeln → Schreiben → Grammatik → Lesen → Abschlusstest (Bestehen ab 60 %) → Fehleranalyse → gespeichert
 - Vokabeltrainer: Abrufen (Karteikarte), 中→DE, DE→中, Pinyin→Zeichen, Zeichen→Lesung, Lückentext, Satzbau, Schreiben, Diktat, Gemischt; Auswahl nach Stufe/Lektionen/fällig/schwierig/„Meine Liste“; Wortliste mit Suche und Detailansicht
 - Spaced Repetition für Vokabeln und Zeichen (schwierige häufiger)
-- Grammatik: 37 Punkte (HSK 1: 15, HSK 2: 12, HSK 3: 10) mit Erklärung, Satzstruktur, Beispielen (Pinyin, Deutsch), typischen Fehlern, Vergleich, Übungen
+- Grammatik: 61 Punkte (HSK 1: 15, HSK 2: 12, HSK 3: 10, HSK 4–6: je 8) mit Erklärung, Satzstruktur, Beispielen (Pinyin, Deutsch), typischen Fehlern, Vergleich, Übungen
 - Pinyin-Vorkurs (kompakt, überspringbar) mit Tonhörübung
 - Automatische Speicherung (IndexedDB), Fortsetzen an letzter Stelle, JSON-Export/-Import, Anfrage auf dauerhaften Speicher
 
@@ -54,19 +56,19 @@ Erweiterung über HSK 3 hinaus: `LEVELS` in `js/data.js` erweitern, Wortliste in
 - „Freies Schreiben“: beliebiges Zeichen schreiben und erkennen lassen
 
 **Phase 3 – Lesen**
-- 15 Geschichten (je 5 pro Stufe) mit Verständnisfragen; Pinyin (aus / nur neue Wörter / an), Deutsch (aus / pro Wort / pro Satz) und Schriftgröße einstellbar
+- 21 Geschichten (je 5 für HSK 1–3, je 2 für HSK 4–6) mit Verständnisfragen; Pinyin (aus / nur neue Wörter / an), Deutsch (aus / pro Wort / pro Satz) und Schriftgröße einstellbar
 - Kurztexte aus gelernten Wörtern; eigene Texte einfügen (Format „中文 | Deutsch“) samt kopierbarer Anfrage an Claude
 - Zeichen vergleichen (ähnliche Zeichen, eigene Verwechslungen) und Zeichen nach Bausteinen
 - Tagesplan (5/10/20 Minuten), Sicherungs-Erinnerung
 
 ## Bekannte Einschränkungen (transparent)
 - **Geschichten**: KI-gestützt geschrieben, nicht muttersprachlich lektoriert. Die Kurztexte aus gelernten Wörtern beruhen auf sechs Satzgerüsten und wiederholen sich mit der Zeit.
-- **Deutsche Bedeutungen**: Alle 2 209 Wörter (HSK 1–3) sind kuratiert: Pinyin in der gebräuchlichen Lesung (一/不 mit Tonsandhi), deutsche Bedeutung, Hinweise zu Gebrauch und Mehrfachlesungen. Die Übersetzungen sind von Hand (KI-gestützt) erstellt und nicht von einem Muttersprachler lektoriert – Fehler bitte melden. Englisch (CC-CEDICT) bleibt in den Einstellungen wählbar.
-- **Beispielsätze**: aus Grammatik, Satzbank und Geschichten (294 Sätze); viele Wörter haben noch keinen Beispielsatz.
+- **Deutsche Bedeutungen**: Alle 5 363 Wörter von HSK 1–6 sind kuratiert: Pinyin in der gebräuchlichen Lesung (一/不 mit Tonsandhi), deutsche Bedeutung, bei HSK 1–3 auch Hinweise zum Gebrauch. **HSK 7–9 (5 606 Wörter) hat bisher nur englische Bedeutungen aus CC-CEDICT**; bei Wörtern mit mehreren Lesungen wurde die Lesung überwiegend automatisch gewählt. Die Übersetzungen sind von Hand (KI-gestützt) erstellt und nicht von einem Muttersprachler lektoriert – Fehler bitte melden. Englisch (CC-CEDICT) bleibt in den Einstellungen wählbar.
+- **Beispielsätze**: aus Grammatik, Satzbank und Geschichten (391 Sätze); viele Wörter, vor allem ab HSK 4, haben noch keinen Beispielsatz.
 - **Audio**: Sprachausgabe des Geräts (Web Speech API), keine Muttersprachler-Aufnahmen.
 - **Erkennung**: In Tests mit simulierter, verzerrter Handschrift ~80 % Treffer auf Platz 1, ~90 % unter den Top 3; echte Stifteingabe ist auf dem Tablet zu prüfen. Die Strichfolge-Bewertung im freien Modus ist eine Heuristik; der geführte Modus (Hanzi Writer) ist strenger.
-- **Wortzahl**: 506/750/953 statt offiziell 500/772/973 (die Quelle trennt/vereint einige Varianten).
-- **Grammatik**: Auswahl, deckt das offizielle Verzeichnis noch nicht vollständig ab.
+- **Wortzahl**: 506/750/953/972/1 059/1 123/5 606; weicht leicht vom Standard ab, weil die Quelle einige Varianten trennt oder vereint.
+- **Grammatik**: Auswahl ohne HSK 7–9, deckt das offizielle Verzeichnis noch nicht vollständig ab.
 - Noch nicht gebaut: Hörverständnis/Aussprache/YouTube (Phase 4), Cloud-Sync.
 
 ## Auf dem Tablet testen (GitHub Pages)
@@ -90,9 +92,9 @@ Rohdaten in einen Ordner laden (Quellen siehe unten; `hanzi-writer-data` aus dem
 | mmah.json (Erkennungsdaten) | Arphic Public License | aus Make Me a Hanzi graphics.txt |
 | Hanzi Writer 3.7.3 | MIT | `vendor/hanzi-writer.min.js` |
 | hanzi-writer-data 2.0.1 / Make Me a Hanzi graphics.txt | Arphic Public License | `data/strokes/` |
-| Make Me a Hanzi dictionary.txt (Radikal, Zerlegung, Herkunft) | LGPL-3.0 | in `data/chars.json` |
+| Make Me a Hanzi dictionary.txt (Radikal, Zerlegung, Herkunft) | LGPL-3.0 | in `data/chars.json`, `data/chars-high.json` |
 | CC-CEDICT (MDBG) | CC BY-SA 4.0 | `data/dict.json`, englische Bedeutungen – abgeleitete Daten unter gleicher Lizenz |
-| complete-hsk-vocabulary (HSK-3.0-Wortlisten) | MIT | `data/words.json` |
+| complete-hsk-vocabulary (HSK-3.0-Wortlisten) | MIT | `data/words.json`, `data/words-high.json` |
 | Dexie.js 4.4.7 | Apache-2.0 | `vendor/dexie.min.js` |
 | Kuratierte Übersetzungen, Grammatik, Satzbank | eigene Inhalte | |
 

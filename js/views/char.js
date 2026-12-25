@@ -1,6 +1,6 @@
 // Zeichenseite: Info + 4 Stufen (Nachzeichnen, Strichfolge, Geführt, Gedächtnis).
 import { h, clear, seg, fmtDate, relDue } from '../ui.js';
-import { D, wordsWithChar, meaning, levelOfChar } from '../data.js';
+import { D, LEVEL_INFO, wordsWithChar, meaning, levelOfChar } from '../data.js';
 import { db, getSettings } from '../db.js';
 import { speakBtn } from '../tts.js';
 import { writeTask, guidedTask, animationPlayer, charGloss } from '../writing/task.js';
@@ -11,6 +11,12 @@ export const STAGES = [
   { value: 3, label: '③ Mit Hilfe' },
   { value: 4, label: '④ Ohne Hilfe' },
 ];
+
+/** Bausteine lesbar machen: Anordnungszeichen und Teile ohne Schrift-Unterstützung weglassen; sonst nichts anzeigen. */
+export function decomp(d) {
+  const parts = [...(d || '')].filter((c) => !/[\u2FF0-\u2FFF]/.test(c));
+  return parts.length > 1 && parts.every((c) => /[\u2E80-\u2FDF\u3400-\u9FFF]/.test(c)) ? parts.join(' + ') : '';
+}
 
 /** Übungsbereich für ein Zeichen (auch in Lektionen verwendet). */
 export async function charPractice(char, { stage = 2, onStage = () => {} } = {}) {
@@ -72,7 +78,7 @@ export async function charPractice(char, { stage = 2, onStage = () => {} } = {})
       h('div', { class: 'char-hero' }, h('div', { class: 'big-han' }, char), h('div', null,
         h('div', { style: { fontSize: '24px', fontWeight: 600 } }, gloss.p, ' ', speakBtn(char)),
         h('div', null, gloss.m, gloss.en ? h('span', { class: 'chip', style: { marginLeft: '6px' } }, 'EN') : null),
-        h('div', { class: 'small muted mt-s' }, `${info.s || '?'} Striche`, info.r ? ` · Radikal ${info.r}` : '', info.d && !/？/.test(info.d) ? ` · Aufbau ${info.d}` : '', info.l ? ` · HSK ${info.l}` : ''),
+        h('div', { class: 'small muted mt-s' }, `${info.s || '?'} Striche`, info.r ? ` · Radikal ${info.r}` : '', decomp(info.d) ? ` · Bausteine ${decomp(info.d)}` : '', info.l ? ` · ${LEVEL_INFO[info.l].name}` : ''),
         info.hi ? h('div', { class: 'tiny muted' }, `Herkunft (${info.et || 'Hinweis'}, EN): ${info.hi}`) : null)),
       words.length ? h('div', { class: 'mt-s char-words' }, h('div', { class: 'eyebrow' }, 'Wörter mit diesem Zeichen'), h('div', { class: 'stack', style: { gap: '4px', marginTop: '6px' } },
         words.map((w) => h('div', { class: 'row', style: { gap: '8px' } }, h('span', { class: 'han', style: { fontSize: '20px', minWidth: '64px' } }, w.h), h('span', { class: 'muted small' }, w.p), h('span', { class: 'small' }, meaning(w, settings).text))))) : null);

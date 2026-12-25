@@ -5,7 +5,7 @@ import { createReader, knownWords } from '../reader.js';
 import { db, getSettings, logEvent } from '../db.js';
 import { speakBtn } from '../tts.js';
 import { runSession, buildItems, resultsView } from '../exercises.js';
-import { charPractice } from './char.js';
+import { charPractice, decomp } from './char.js';
 import { grammarDetail, grammarExercises } from './grammar.js';
 import { updateDueBadge } from '../app.js';
 
@@ -123,7 +123,7 @@ export async function render(view, parts) {
     const plain = (x) => x.toLowerCase().replace(/[^\p{L}]/gu, '');
     const lines = readLines.map((s) => {
       if (s.src === 'story') return { tokens: s.tokens, zh: s.zh, de: s.de };
-      const tokens = parseText(s.zh);
+      const tokens = parseText(s.zh, Math.max(3, s.level || 0));
       if (plain(tokens.map((t) => t.p || '').join('')) === plain(s.py)) return { tokens, zh: s.zh, de: s.de };
       return { ...s, tokens: tokens.map((t) => (t.punct ? t : { ...t, p: '' })) };
     });
@@ -186,8 +186,8 @@ export async function wordModal(w, settings) {
     sentencesFor(w.h, 3).map((s) => h('div', { class: 'example' }, speakBtn(s.zh), h('div', null, h('div', { class: 'ex-zh' }, s.zh), h('div', { class: 'ex-py' }, s.py), h('div', { class: 'ex-de' }, s.de)))),
     chars.length ? h('div', { class: 'mt-s' }, h('div', { class: 'eyebrow' }, 'Zeichen'), h('div', { class: 'row mt-s' }, chars.map((c) => {
       const i = D.chars[c];
-      return h('a', { class: 'tile', href: `#/char/${c}`, style: { minHeight: 'auto', padding: '12px 16px' }, onclick: () => document.querySelector('.modal-bg')?.remove() }, h('div', { class: 'han', style: { fontSize: '30px' } }, c), h('div', { class: 'tiny muted' }, `${i.s} Striche${i.r ? ' · ' + i.r : ''}${i.d && !/？/.test(i.d) ? ' · ' + i.d : ''}`));
+      return h('a', { class: 'tile', href: `#/char/${c}`, style: { minHeight: 'auto', padding: '12px 16px' }, onclick: () => document.querySelector('.modal-bg')?.remove() }, h('div', { class: 'han', style: { fontSize: '30px' } }, c), h('div', { class: 'tiny muted' }, `${i.s} Striche${i.r ? ' · ' + i.r : ''}${decomp(i.d) ? ' · ' + decomp(i.d) : ''}`));
     }))) : null,
-    h('div', { class: 'row mt' }, saveBtn, h('span', { class: 'tiny muted' }, `HSK ${w.level} · ${w.c ? 'kuratiert' : 'automatisch aus CC-CEDICT, ungeprüft'}`)));
+    h('div', { class: 'row mt' }, saveBtn, h('span', { class: 'tiny muted' }, `${LEVEL_INFO[w.level].name} · ${w.c ? 'kuratiert' : 'automatisch aus CC-CEDICT, ungeprüft'}`)));
   await modal({ title: null, body });
 }

@@ -13,7 +13,7 @@ export async function render(view) {
   let cont;
   const due = p.dueWords + p.dueChars;
   if (p.inProgress) {
-    cont = { title: `Lektion ${p.inProgress.id} fortsetzen`, sub: 'Du warst mitten in dieser Lektion.', href: `#/lesson/${p.inProgress.id}`, btn: 'Fortsetzen' };
+    cont = { title: `${LEVEL_INFO[D.lessonMap.get(p.inProgress.id)?.level || 1].name} · Lektion ${(D.lessonMap.get(p.inProgress.id)?.index ?? 0) + 1} fortsetzen`, sub: 'Du warst mitten in dieser Lektion.', href: `#/lesson/${p.inProgress.id}`, btn: 'Fortsetzen' };
   } else if (due >= 10) {
     cont = { title: `${due} Wiederholungen fällig`, sub: `${p.dueChars} Schriftzeichen · ${p.dueWords} Vokabeln – kurz wiederholen, dann weiter im Lernpfad.`, href: '#/review', btn: 'Wiederholen' };
   } else if (p.nextLesson) {
@@ -42,6 +42,7 @@ export async function render(view) {
   const tile = (href, ico, title, sub, disabled) => h(disabled ? 'div' : 'a', { class: 'tile' + (disabled ? ' disabled' : ''), href: disabled ? null : href },
     h('div', { class: 't-ico' }, ico), h('div', { class: 't-title' }, title), h('div', { class: 't-sub' }, sub));
 
+  const lv = p.byLevel[p.currentLevel], lvName = LEVEL_INFO[p.currentLevel].name;
   const reminder = await backupReminder();
   view.append(
     h('div', { class: 'page-head' }, h('div', null, h('div', { class: 'eyebrow' }, new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })), h('h1', null, greet + '！'), h('p', { class: 'lead' }, `${LEVEL_INFO[p.currentLevel].name} · ${LEVEL_INFO[p.currentLevel].title}${p.streak > 1 ? ` · ${p.streak} Tage in Folge` : ''}`))),
@@ -50,14 +51,14 @@ export async function render(view) {
     h('div', { class: 'hero' },
       h('div', null, h('div', { class: 'eyebrow' }, 'Weiterlernen'), h('h2', null, cont.title), h('p', null, cont.sub)),
       h('div', { class: 'btn-row' }, h('a', { class: 'btn', href: '#/today' }, 'Tagesplan starten'), h('a', { class: 'btn hero-2', href: cont.href }, cont.btn + ' →'))),
-    h('div', { class: 'grid cols-4 mt' },
-      statCard('Gesamtfortschritt', ring(p.overall), `${p.doneLessons} / ${p.totalLessons} Lektionen`),
-      statCard('Schriftzeichen', h('div', { class: 'stat' }, h('div', { class: 'v' }, p.charsMastered), h('div', { class: 'k' }, `beherrscht · ${p.charsPracticed} geübt · ${p.charsUnsure} unsicher`)), bar((p.charsMastered / p.totalChars) * 100, 'ok')),
-      statCard('Vokabeln', h('div', { class: 'stat' }, h('div', { class: 'v' }, p.wordsLearned), h('div', { class: 'k' }, `von ${p.totalWords} gelernt`)), bar((p.wordsLearned / p.totalWords) * 100)),
+    h('div', { class: 'grid cols-4 stats mt' },
+      statCard(`Fortschritt ${lvName}`, ring((lv.lessonsDone / lv.lessons) * 100), `${lv.lessonsDone} / ${lv.lessons} Lektionen`),
+      statCard('Schriftzeichen', h('div', { class: 'stat' }, h('div', { class: 'v' }, p.charsMastered), h('div', { class: 'k' }, `beherrscht · ${p.charsPracticed} geübt · ${p.charsUnsure} unsicher`)), bar((lv.charsMastered / lv.chars) * 100, 'ok')),
+      statCard('Vokabeln', h('div', { class: 'stat' }, h('div', { class: 'v' }, p.wordsLearned), h('div', { class: 'k' }, `gelernt · ${lvName}: ${lv.wordsLearned} von ${lv.words}`)), bar((lv.wordsLearned / lv.words) * 100)),
       statCard('Wiederholung', h('div', { class: 'stat' }, h('div', { class: 'v' }, due), h('div', { class: 'k' }, 'heute fällig')), h('div', { class: 'small muted' }, `${p.todayCount} Übungen heute`))),
     h('h2', { class: 'mt' }, 'Lernbereiche'),
     h('div', { class: 'grid cols-4' },
-      tile('#/path', '路', 'Mein Lernpfad', 'HSK 1–3 in Kapiteln und Lektionen'),
+      tile('#/path', '路', 'Mein Lernpfad', 'HSK 1–9 in Kapiteln und Lektionen'),
       tile('#/vocab', '词', 'Vokabeltrainer', '9 Übungsarten mit Diktat, Spaced Repetition'),
       tile('#/write', '写', 'Schriftzeichen schreiben', 'Nachzeichnen, Strichfolge, aus dem Gedächtnis'),
       tile('#/grammar', '法', 'Grammatik', `${p.grammarDone} von ${D.grammar.length} Punkten abgeschlossen`),

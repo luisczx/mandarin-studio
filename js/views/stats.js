@@ -3,7 +3,7 @@ import { computeProgress } from '../progress.js';
 import { LEVELS, LEVEL_INFO } from '../data.js';
 import { statusLabel } from './char.js';
 
-const TYPE_LABEL = { vocab: 'Vokabeln', lesson: 'Lektion', review: 'Wiederholung', grammar: 'Grammatik', tone: 'Töne', 'write-trace': 'Nachzeichnen', 'write-free': 'Freies Schreiben', 'write-memory': 'Aus dem Gedächtnis', 'write-guided': 'Geführtes Schreiben' };
+const TYPE_LABEL = { vocab: 'Vokabeln', lesson: 'Lektion', review: 'Wiederholung', grammar: 'Grammatik', tone: 'Töne', reading: 'Lesen', plan: 'Tagesplan', similar: 'Ähnliche Zeichen', 'write-trace': 'Nachzeichnen', 'write-free': 'Freies Schreiben', 'write-memory': 'Aus dem Gedächtnis', 'write-guided': 'Geführtes Schreiben' };
 
 export async function render(view) {
   const p = await computeProgress();
@@ -13,21 +13,21 @@ export async function render(view) {
   const days = Object.keys(byDay).sort().reverse().slice(0, 14);
 
   view.append(
-    h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Lernfortschritt'), h('p', { class: 'lead' }, `Aktuelle Stufe: ${LEVEL_INFO[p.currentLevel].name} · ${p.streak} Tag(e) in Folge aktiv`))),
-    h('div', { class: 'grid cols-4' },
-      card('Gesamt', ring(p.overall), `${p.doneLessons} von ${p.totalLessons} Lektionen`),
+    h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Lernfortschritt'), h('p', { class: 'lead' }, `Aktuelle Stufe: ${LEVEL_INFO[p.currentLevel].name}${p.streak ? ` · ${p.streak === 1 ? "heute aktiv" : `${p.streak} Tage in Folge aktiv`}` : ""}`))),
+    h('div', { class: 'grid cols-4 stats' },
+      card(LEVEL_INFO[p.currentLevel].name, ring((p.byLevel[p.currentLevel].lessonsDone / p.byLevel[p.currentLevel].lessons) * 100), `insgesamt ${p.doneLessons} von ${p.totalLessons} Lektionen`),
       card('Vokabeln', big(p.wordsLearned), `von ${p.totalWords} · ${p.savedWords} in meiner Liste`),
       card('Zeichen beherrscht', big(p.charsMastered), `${p.charsPracticed} geübt · ${p.charsUnsure} unsicher · ${p.totalChars} gesamt`),
       card('Wiederholungsbedarf', big(p.dueWords + p.dueChars), `${p.dueChars} Zeichen · ${p.dueWords} Vokabeln`),
       card('Schreiben aus dem Gedächtnis', big(pct(p.memAcc)), 'Trefferquote'),
       card('Erkennungsgenauigkeit', big(pct(p.recAcc)), 'Anteil der Versuche, bei denen dein Zeichen erkannt wurde'),
       card('Grammatik', big(`${p.grammarDone}`), `Punkte abgeschlossen · Quote ${pct(p.grammarAcc)}`),
-      card('Lesen / Hören', big('–'), 'Statistik folgt mit Phase 3/4')),
+      card('Lesen', big(p.storiesRead), `von ${p.totalStories} Geschichten gelesen`)),
     h('h2', { class: 'mt' }, 'Fortschritt je HSK-Stufe'),
     h('div', { class: 'grid cols-3' }, LEVELS.map((l) => {
       const b = p.byLevel[l];
       return h('div', { class: 'card' }, h('h3', null, LEVEL_INFO[l].name),
-        row('Lektionen', b.lessonsDone, b.lessons), row('Vokabeln', b.wordsLearned, b.words), row('Zeichen beherrscht', b.charsMastered, b.chars), row('Zeichen geübt', b.charsPracticed, b.chars), row('Grammatik', b.grammarDone, b.grammar));
+        row('Lektionen', b.lessonsDone, b.lessons), row('Vokabeln', b.wordsLearned, b.words), row('Zeichen beherrscht', b.charsMastered, b.chars), row('Zeichen geübt', b.charsPracticed, b.chars), b.grammar ? row('Grammatik', b.grammarDone, b.grammar) : null);
     })),
     h('div', { class: 'grid cols-2 mt' },
       h('div', { class: 'card' }, h('h3', null, 'Schwierigste Zeichen'), p.hardestChars.length ? p.hardestChars.map((c) => h('a', { class: 'list-row', href: `#/char/${c.c}`, style: { textDecoration: 'none', color: 'inherit' } },

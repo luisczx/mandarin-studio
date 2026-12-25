@@ -3,7 +3,7 @@ import { h, clear, shuffle, bar } from './ui.js';
 import { D, meaning, sentencesFor, segment } from './data.js';
 import { getSettings, db } from './db.js';
 import { reviewWord } from './srs.js';
-import { speak, speakBtn, chineseVoices } from './tts.js';
+import { speak, speakBtn, speakIcon, chineseVoices } from './tts.js';
 import { writeTask } from './writing/task.js';
 
 export const MODES = {
@@ -241,7 +241,7 @@ function renderDictation(body, w, settings, done, advance) {
   let k = 0, allOk = true, cur = null, dead = false;
   body.append(h('div', { class: 'write-layout' },
     h('div', { class: 'prompt-card' }, h('div', { class: 'prompt-type' }, 'Hör zu und schreibe das Wort'),
-      h('div', { class: 'btn-row', style: { justifyContent: 'center' } }, h('button', { class: 'btn', onclick: () => speak(w.h) }, '🔊 Anhören'), h('button', { class: 'btn secondary', onclick: () => speak(w.h, { rate: 0.5 }) }, 'Langsam')),
+      h('div', { class: 'btn-row', style: { justifyContent: 'center' } }, h('button', { class: 'btn', onclick: () => speak(w.h) }, speakIcon(), 'Anhören'), h('button', { class: 'btn secondary', onclick: () => speak(w.h, { rate: 0.5 }) }, 'Langsam')),
       line, hint, noVoice ? h('div', { class: 'notice mt-s' }, `Keine chinesische Stimme gefunden. Statt Ton: ${w.p}`) : null,
       h('div', { class: 'mt' }, giveUp)),
     area));
@@ -271,7 +271,7 @@ function renderDictation(body, w, settings, done, advance) {
 
 export function renderGrammarExercise(body, ex, done, advance) {
   if (ex.type === 'order') {
-    return renderItem(body, { type: 'grammar-order', sentence: { ...ex, py: ex.py || '', tokens: segment(ex.zh) } }, {}, done, advance);
+    return renderItem(body, { type: 'grammar-order', sentence: { ...ex, py: ex.py || '', tokens: segment(ex.zh, 7) } }, {}, done, advance);
   }
   const options = ex.options;
   const prompt = ex.type === 'fill'

@@ -1,21 +1,24 @@
 // Service Worker: komplette App offline verfügbar. Bei neuen Versionen VERSION erhöhen.
-const VERSION = 'ms-v1.2.0';
+const VERSION = 'ms-v1.3.0';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'icons/icon-192.png', 'icons/icon-512.png',
   'vendor/dexie.min.js', 'vendor/hanzi-writer.min.js', 'vendor/hanzilookup.min.js', 'vendor/mmah.json',
-  'data/words.json', 'data/chars.json', 'data/dict.json',
+  'data/words.json', 'data/chars.json', 'data/dict.json', 'data/words-high.json', 'data/chars-high.json',
   'data/strokes/level-1.json', 'data/strokes/level-2.json', 'data/strokes/level-3.json',
   'js/app.js', 'js/ui.js', 'js/db.js', 'js/srs.js', 'js/tts.js', 'js/data.js', 'js/progress.js', 'js/exercises.js', 'js/reader.js', 'js/generate.js', 'js/backup.js',
-  'js/content/grammar.js', 'js/content/grammar-1.js', 'js/content/grammar-2.js', 'js/content/grammar-3.js', 'js/content/sentences.js', 'js/content/stories.js',
+  'js/content/grammar.js', 'js/content/grammar-1.js', 'js/content/grammar-2.js', 'js/content/grammar-3.js', 'js/content/sentences.js', 'js/content/stories.js', 'js/content/grammar-high.js', 'js/content/stories-high.js',
   'js/writing/pad.js', 'js/writing/strokes.js', 'js/writing/recognize.js', 'js/writing/task.js',
   'js/views/home.js', 'js/views/path.js', 'js/views/lesson.js', 'js/views/vocab.js', 'js/views/write.js', 'js/views/char.js',
   'js/views/grammar.js', 'js/views/review.js', 'js/views/pinyin.js', 'js/views/stats.js', 'js/views/settings.js',
   'js/views/read.js', 'js/views/similar.js', 'js/views/today.js',
 ];
 
+// Große Strichdaten: nachladen, ohne dass ein Fehlschlag die Installation verhindert.
+const LARGE = [4, 5, 6, 7].map((l) => `data/strokes/level-${l}.json`);
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE).then(() => Promise.all(LARGE.map((u) => c.add(u).catch(() => {}))))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

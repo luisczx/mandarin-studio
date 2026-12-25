@@ -87,7 +87,7 @@ a { color: inherit; }
   }
   #view { margin-left: 0; padding-bottom: 110px; }
   .brand, .nav-sep, .nav-item.secondary { display: none; }
-  .nav-item { flex-direction: column; gap: 2px; font-size: 11px; padding: 6px 8px; min-width: 64px; }
+  .nav-item { flex-direction: column; gap: 2px; font-size: 12.5px; padding: 6px 8px; min-width: 64px; }
   .nav-item .ico { font-size: 20px; }
   .nav-item.active { box-shadow: none; background: transparent; }
   .nav-badge { position: absolute; transform: translate(14px, -4px); font-size: 10px; padding: 0 6px; }
@@ -111,10 +111,15 @@ h3 { font-size: 18px; margin: 0 0 8px; font-weight: 600; }
 .card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; }
 .card.flat { box-shadow: none; border: 1px solid var(--line); }
 .card.beige { background: var(--beige); box-shadow: none; }
+.card.beige .btn.secondary { background: var(--surface); }
+.card.beige .bar { background: var(--surface-2); }
 .grid { display: grid; gap: 16px; }
 .grid.cols-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 .grid.cols-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .grid.cols-4 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.grid.cols-4.stats { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 1100px) { .grid.cols-4.stats { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px) { .grid.cols-4.stats { gap: 10px; } .grid.cols-4.stats .card { padding: 16px; } }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .row.between { justify-content: space-between; }
@@ -169,15 +174,21 @@ h3 { font-size: 18px; margin: 0 0 8px; font-weight: 600; }
 .chip.err { background: var(--err-soft); color: var(--err); }
 .chip.dark { background: var(--accent); color: #fff; }
 .speak { border: 0; background: var(--beige); width: 38px; height: 38px; border-radius: 50%; cursor: pointer; display: inline-grid; place-items: center; font-size: 16px; flex: none; }
+.spk { display: inline-flex; }
+.speak { color: var(--accent); }
 .speak:active { background: var(--beige-2); }
 
 /* ---------- Formulare ---------- */
 input[type=text], input[type=search], select, textarea {
   border: 1px solid var(--line-strong); border-radius: 12px; padding: 10px 14px; background: var(--surface); min-height: 46px; width: 100%;
 }
+input[type=range] { accent-color: var(--accent); min-height: 32px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#view:focus-visible { outline: none; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 label.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.switch .seg { flex: none; flex-wrap: nowrap; }
 .switch:last-child { border-bottom: 0; }
 .switch .s-label { font-weight: 500; }
 .switch .s-desc { font-size: 13.5px; color: var(--muted); }
@@ -203,7 +214,12 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; 
 
 /* ---------- Lernpfad ---------- */
 .level-tabs { margin-bottom: 20px; }
-.chapter { margin-bottom: 28px; }
+.chapter { margin-bottom: 14px; }
+.chapter[open] { margin-bottom: 28px; }
+summary.chapter-head { cursor: pointer; list-style: none; padding: 12px 4px; margin: 0; align-items: center; border-radius: 12px; }
+summary.chapter-head::-webkit-details-marker { display: none; }
+summary.chapter-head::before { content: "›"; font-size: 22px; line-height: 1; color: var(--muted); transition: transform .15s; }
+.chapter[open] > summary.chapter-head::before { transform: rotate(90deg); }
 .chapter-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
 .lessons { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .lesson-card {
@@ -385,5 +401,11 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; 
 @media (max-width: 640px) {
   .nav-item.minor { display: none; }
   .nav-more { display: flex; }
-  .nav-item { font-size: 10.5px; }
+  .nav-item { font-size: 11.5px; }
+  .switch:has(.seg) { flex-wrap: wrap; }
+  .card { padding: 18px; }
+  .word-table td { padding: 10px 6px; overflow-wrap: anywhere; }
+  .word-table .w-h { font-size: 22px; white-space: normal; min-width: 52px; }
+  .word-table .w-p { white-space: normal; }
+  .word-table .w-due { display: none; }
 }

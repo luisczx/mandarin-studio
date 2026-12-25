@@ -41,12 +41,28 @@ export async function classify(strokes, target) {
   if (rank === 0) return { outcome: 'ok', recognized: top.c, candidates: cands, rank };
   // Ziel knapp hinter dem besten Kandidaten (≤ 2,5 %): als richtig werten, aber kennzeichnen
   if (rank > 0 && rank <= 2 && gap(rank) <= 0.025) return { outcome: 'ok', recognized: target, candidates: cands, rank, close: true };
+  // Wenige Zeichen (z. B. 仪, 扎) verwechselt der Erkenner sogar bei idealer Schreibung. Trifft genau diese Verwechslung zu, als richtig werten.
+  if (rank > 0 && (await idealTop(target)) === top.c) return { outcome: 'ok', recognized: target, candidates: cands, rank, close: true };
   // Qualität relativ zu einer idealen Schreibung des erkannten Zeichens
   const ratio = await qualityRatio(top.c, top.score);
   if (ratio != null && ratio < 0.35) return { outcome: 'none', candidates: cands, reason: 'Die Eingabe ähnelt keinem Schriftzeichen ausreichend.' };
   if (rank > 0 && rank <= 2 && gap(rank) <= 0.08) return { outcome: 'unclear', recognized: top.c, candidates: cands, rank, reason: `Nicht eindeutig: ${top.c} oder ${target}.` };
   if (ratio != null && ratio < 0.6) return { outcome: 'unclear', recognized: top.c, candidates: cands, rank, reason: `Nur schwach als ${top.c} erkannt.` };
   return { outcome: 'other', recognized: top.c, candidates: cands, rank };
+}
+
+// Welches Zeichen liest der Erkenner bei idealer Schreibung von c?
+const idealCache = new Map();
+async function idealTop(c) {
+  try {
+    if (!idealCache.has(c)) {
+      const { getCharData } = await import('../data.js');
+      const d = await getCharData(c);
+      const r = await recognizeRaw(d.medians.map((m) => m.map(([x, y]) => [x, 900 - y])), 1);
+      idealCache.set(c, r[0]?.c || null);
+    }
+    return idealCache.get(c);
+  } catch (e) { return null; }
 }
 
 // Bewertet, wie nah die Eingabe an einer idealen Schreibung des erkannten Zeichens liegt.

@@ -39,6 +39,7 @@ export async function render(view, parts) {
       grammarDetail(g), h('div', { class: 'mt' }, startBtn), exBox);
     return;
   }
+  const levels = LEVELS.filter((l) => D.grammar.some((g) => g.level === l));
   const st = new Map((await db.grammar.toArray()).map((x) => [x.id, x]));
   let level = 1;
   const list = h('div', { class: 'grid cols-2' });
@@ -53,8 +54,8 @@ export async function render(view, parts) {
   };
   view.append(
     h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Grammatik'), h('p', { class: 'lead' }, 'Systematisch nach HSK-Stufen. Erklärungen auf Deutsch, Beispiele mit Pinyin, typische Fehler und Übungen.'))),
-    h('div', { class: 'mb' }, seg(LEVELS.map((l) => ({ value: l, label: `${LEVEL_INFO[l].name} (${D.grammar.filter((g) => g.level === l).length})` })), level, (v) => { level = v; draw(); })),
+    h('div', { class: 'mb' }, seg(levels.map((l) => ({ value: l, label: `${LEVEL_INFO[l].name} (${D.grammar.filter((g) => g.level === l).length})` })), level, (v) => { level = v; draw(); })),
     list,
-    h('p', { class: 'tiny muted mt' }, 'Auswahl wichtiger Grammatikpunkte; die Stufenzuordnung orientiert sich am Grammatikverzeichnis des HSK 3.0 (GF0025-2021), deckt es aber noch nicht vollständig ab.'));
+    h('p', { class: 'tiny muted mt' }, 'Auswahl wichtiger Grammatikpunkte; die Stufenzuordnung orientiert sich am Grammatikverzeichnis des HSK 3.0 (GF0025-2021), deckt es aber noch nicht vollständig ab. Für HSK 7–9 gibt es noch keine Grammatikpunkte.'));
   draw();
 }

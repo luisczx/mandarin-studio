@@ -1,7 +1,7 @@
 // Kompakter, überspringbarer Vorkurs: Töne, Tonsandhi, Pinyin-Besonderheiten, Tonhör-Übung.
 import { h, clear, shuffle } from '../ui.js';
 import { D } from '../data.js';
-import { speak, speakBtn } from '../tts.js';
+import { speak, speakBtn, speakIcon } from '../tts.js';
 import { logEvent } from '../db.js';
 
 const TONES = [
@@ -31,7 +31,7 @@ export async function render(view) {
     clear(quizBox).append(
       h('div', { class: 'row between' }, h('h3', { style: { margin: 0 } }, 'Töne unterscheiden'), h('span', { class: 'small muted' }, n ? `${score}/${n} richtig` : 'Sprachausgabe (TTS)')),
       h('p', { class: 'small muted' }, 'Hör dir die Silbe an und wähle den Ton.'),
-      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => speak(w.h, { rate: 0.7 }) }, '🔊 Abspielen'), h('span', { class: 'han hidden', id: 'tq-sol', style: { fontSize: '28px' } }, `${w.h} ${w.p}`)),
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => speak(w.h, { rate: 0.7 }) }, speakIcon(), 'Abspielen'), h('span', { class: 'han hidden', id: 'tq-sol', style: { fontSize: '28px' } }, `${w.h} ${w.p}`)),
       h('div', { class: 'options' }, [1, 2, 3, 4].map((k) => {
         const b = h('button', { class: 'option' }, `${k}. Ton`);
         b.addEventListener('click', () => {

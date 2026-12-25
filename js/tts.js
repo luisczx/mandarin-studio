@@ -35,6 +35,11 @@ export async function speak(text, { rate } = {}) {
   return new Promise((res) => { u.onend = res; u.onerror = res; speechSynthesis.speak(u); });
 }
 
+/** Einfarbiges Lautsprecher-Symbol (statt Emoji, das je nach Gerät bunt aussieht). */
+export function speakIcon() {
+  return h('span', { class: 'spk', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg>' });
+}
+
 export function speakBtn(text, title = 'Anhören (Sprachausgabe)') {
-  return h('button', { class: 'speak', title, 'aria-label': title, onclick: (e) => { e.stopPropagation(); speak(text); } }, '🔊');
+  return h('button', { class: 'speak', title, 'aria-label': title, onclick: (e) => { e.stopPropagation(); speak(text); } }, speakIcon());
 }

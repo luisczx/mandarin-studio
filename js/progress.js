@@ -1,5 +1,5 @@
 // Fortschrittsberechnung für Dashboard und Statistik.
-import { db } from './db.js';
+import { db, kvGet } from './db.js';
 import { D, LEVELS } from './data.js';
 import { today } from './ui.js';
 
@@ -8,6 +8,7 @@ export async function computeProgress() {
     db.words.toArray(), db.chars.toArray(), db.lessons.toArray(), db.grammar.toArray(),
     db.log.where('day').aboveOrEqual(today(new Date(Date.now() - 29 * 86400000))).toArray(),
   ]);
+  const storiesRead = Object.keys(await kvGet('storiesRead', {})).length;
   const now = Date.now();
   const lessonDone = new Set(lessons.filter((l) => l.status === 'done').map((l) => l.id));
   const byLevel = {};
@@ -44,7 +45,7 @@ export async function computeProgress() {
   let streak = 0;
   for (let d = 0; d < 365; d++) { const k = today(new Date(now - d * 86400000)); if (days[k]) streak++; else if (d > 0) break; }
   return {
-    byLevel, currentLevel, totalLessons, doneLessons, nextLesson, inProgress,
+    byLevel, currentLevel, storiesRead, totalStories: D.stories.length, totalLessons, doneLessons, nextLesson, inProgress,
     overall: totalLessons ? (doneLessons / totalLessons) * 100 : 0,
     wordsLearned: words.filter((w) => (w.reps || 0) > 0 || (w.correct || 0) > 0).length,
     totalWords: D.wordMap.size,

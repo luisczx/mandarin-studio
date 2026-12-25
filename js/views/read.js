@@ -19,6 +19,7 @@ async function library(view) {
   const known = await knownWords();
   const read = await kvGet('storiesRead', {});
   let level = await kvGet('readLevel', 1);
+  const levels = LEVELS.filter((l) => D.stories.some((s) => s.level === l));
   const list = h('div', { class: 'grid cols-3' });
   const draw = () => {
     clear(list).append(...D.stories.filter((s) => s.level === level).map((s) => {
@@ -34,7 +35,7 @@ async function library(view) {
     h('div', { class: 'grid cols-2 mb' },
       h('a', { class: 'tile', href: '#/read/mine' }, h('div', { class: 't-ico' }, '我'), h('div', { class: 't-title' }, 'Text aus meinen Wörtern'), h('div', { class: 't-sub' }, `Immer neue Kurztexte aus deinem gelernten Wortschatz (${known.size} Wörter).`)),
       h('a', { class: 'tile', href: '#/read/own' }, h('div', { class: 't-ico' }, '文'), h('div', { class: 't-title' }, 'Eigene Texte'), h('div', { class: 't-sub' }, 'Beliebigen chinesischen Text einfügen, auch von Claude passend zu deinen Wörtern geschrieben.'))),
-    h('div', { class: 'row between mb' }, h('h2', { style: { margin: 0 } }, 'Geschichten'), seg(LEVELS.map((l) => ({ value: l, label: LEVEL_INFO[l].name })), level, (v) => { level = v; kvSet('readLevel', v); draw(); })),
+    h('div', { class: 'row between mb' }, h('h2', { style: { margin: 0 } }, 'Geschichten'), seg(levels.map((l) => ({ value: l, label: LEVEL_INFO[l].name })), level, (v) => { level = v; kvSet('readLevel', v); draw(); })),
     list,
     h('p', { class: 'tiny muted mt' }, 'Die Geschichten wurden für diese App KI-gestützt geschrieben und nicht von Muttersprachlern geprüft. Die Fabeln sind überliefert und hier in einfachen Worten nacherzählt.'));
   draw();
@@ -81,7 +82,7 @@ async function mine(view) {
   const doneBtn = h('button', { class: 'btn secondary mt', onclick: () => { logEvent('reading', 'mine', true); toast('Als gelesen gespeichert.'); } }, 'Gelesen');
   view.append(back(),
     h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Text aus meinen Wörtern'), h('p', { class: 'lead' }, `Du hast bisher ${learned.size} Wörter gelernt.`)), h('button', { class: 'btn', onclick: draw }, 'Neuer Text')),
-    h('div', { class: 'row' }, h('strong', null, 'Wortschatz'), seg([{ value: 0, label: 'Nur gelernte' }, { value: 1, label: '+ ganz HSK 1' }, { value: 2, label: '+ HSK 1–2' }], base, (v) => { base = v; kvSet('readBase', v); draw(); })),
+    h('div', { class: 'row' }, h('strong', null, 'Wortschatz'), seg([{ value: 0, label: 'Nur gelernte' }, { value: 1, label: '+ ganz HSK 1' }, { value: 2, label: '+ HSK 1–2' }, { value: 3, label: '+ HSK 1–3' }], base, (v) => { base = v; kvSet('readBase', v); draw(); })),
     host, doneBtn,
     h('p', { class: 'tiny muted mt' }, 'Die App setzt diese Texte auf dem Gerät aus Satzbausteinen zusammen, ohne KI. Freiere Geschichten aus deinen Wörtern bekommst du über ', h('a', { href: '#/read/own' }, 'Eigene Texte'), '.'));
   await draw();
@@ -97,7 +98,7 @@ async function toLines(text) {
     return (row.match(/[^。！？!?]+[。！？!?]*[”’」]?/g) || []).map((x) => ({ zh: x.trim(), de: '' }));
   }).filter((r) => /[㐀-鿿]/.test(r.zh));
   return rows.map((r) => {
-    const tokens = parseText(r.zh.replace(/[[\]]/g, ''));
+    const tokens = parseText(r.zh.replace(/[[\]]/g, ''), 7);
     for (const t of tokens) if (!t.punct && !t.w && dict[t.t]) { t.p = t.p || dict[t.t][0][0]; t.g = t.g || String(dict[t.t][0][1] || '').split(/[;,]/)[0]; }
     return { tokens, zh: r.zh, de: r.de };
   });

@@ -1,7 +1,7 @@
 import { h, toggleRow, seg, toast, confirmDialog } from '../ui.js';
 import { getSettings, setSetting, importAll, resetAll, kvGet } from '../db.js';
 import { doExport } from '../backup.js';
-import { chineseVoices, speak, ttsAvailable } from '../tts.js';
+import { chineseVoices, speak, speakIcon, ttsAvailable } from '../tts.js';
 import { D } from '../data.js';
 
 export async function render(view) {
@@ -56,7 +56,7 @@ export async function render(view) {
         h('p', { class: 'small muted' }, 'Web Speech API mit den Stimmen des Geräts (keine Muttersprachler-Aufnahmen). Fehlt die chinesische Stimme: im Play Store „Spracherkennung und Sprachsynthese von Google“ installieren, dann in den Android-Einstellungen nach „Sprachausgabe“ oder „Text-in-Sprache“ suchen, Google als Modul wählen und über das Zahnrad die Sprachdaten für Chinesisch laden.'),
         h('label', { class: 'field' }, 'Stimme', voiceSel),
         h('div', { class: 'switch' }, h('div', { class: 's-label' }, 'Geschwindigkeit'), rateIn),
-        h('button', { class: 'btn small secondary', onclick: () => speak('你好，我们一起学习汉语吧。') }, '🔊 Testen')),
+        h('button', { class: 'btn small secondary', onclick: () => speak('你好，我们一起学习汉语吧。') }, speakIcon(), 'Testen')),
       h('div', { class: 'card' }, h('h3', null, 'Daten & Sicherung'),
         h('p', { class: 'small muted' }, `Alles wird automatisch lokal in IndexedDB gespeichert. Dauerhafter Speicher: ${persisted ? 'aktiv ✓' : 'nicht bestätigt (Browser darf bei Speichermangel löschen – App installieren hilft)'}. Letzte Sicherung: ${lastBackup ? new Date(lastBackup).toLocaleString('de-DE') : 'noch keine'}.`),
         h('div', { class: 'btn-row' }, h('button', { class: 'btn', onclick: doExport }, 'Sicherung exportieren'), h('button', { class: 'btn secondary', onclick: () => fileIn.click() }, 'Sicherung importieren'), fileIn),
@@ -64,7 +64,7 @@ export async function render(view) {
         h('button', { class: 'btn small danger mt-s', onclick: async () => { if (await confirmDialog('Lernstand löschen?', 'Alle Fortschritte, Listen und Einstellungen werden unwiderruflich gelöscht. Exportiere vorher eine Sicherung.', 'Alles löschen', 'danger')) { await resetAll(); location.reload(); } } }, 'Lernstand zurücksetzen'))),
     h('div', { class: 'card mt' }, h('h3', null, 'Über diese App · Quellen & Lizenzen'),
       h('div', { class: 'prose small' },
-        h('p', null, 'Mandarin Studio – Phase 1 bis 3. Lehrplan: HSK 3.0 (GF0025-2021), Stufen 1–3. Eigener Code: GPL-3.0 (wegen HanziLookupJS).'),
+        h('p', null, 'Mandarin Studio – Phase 1 bis 3. Lehrplan: HSK 3.0 (GF0025-2021), Stufen 1–9. Eigener Code: GPL-3.0 (wegen HanziLookupJS).'),
         h('ul', null,
           h('li', null, 'Wortlisten HSK 3.0: drkameleon/complete-hsk-vocabulary (MIT).'),
           h('li', null, 'Wörterbuch & englische Bedeutungen: CC-CEDICT (CC BY-SA 4.0), MDBG.'),
@@ -72,7 +72,7 @@ export async function render(view) {
           h('li', null, 'Radikale/Zerlegung: Make Me a Hanzi dictionary.txt (LGPL-3.0).'),
           h('li', null, 'Strichfolge-Quiz & Animation: Hanzi Writer (MIT). Handschrifterkennung: HanziLookupJS (GPL-3.0, Daten mmah.json unter APL).'),
           h('li', null, 'Speicherung: Dexie.js (Apache-2.0).'),
-          h('li', null, `Deutsche Übersetzungen: kuratiert für HSK 1–3 (${[1, 2, 3].reduce((n, l) => n + D.words[l].filter((w) => w.c).length, 0)} Wörter), nicht muttersprachlich lektoriert.`),
+          h('li', null, `Deutsche Übersetzungen: kuratiert für HSK 1–6 (${[1, 2, 3, 4, 5, 6].reduce((n, l) => n + D.words[l].filter((w) => w.c).length, 0)} Wörter), KI-gestützt erstellt und nicht muttersprachlich lektoriert. HSK 7–9 bisher mit englischen Bedeutungen aus CC-CEDICT.`),
           h('li', null, 'Geschichten: für diese App KI-gestützt geschrieben, nicht muttersprachlich lektoriert.')),
         h('p', null, 'Lizenztexte im Ordner LICENSES/ des Projekts.'))),
   );

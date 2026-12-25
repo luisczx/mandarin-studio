@@ -40,7 +40,7 @@ let current = null;
 function renderNav() {
   const nav = document.getElementById('nav');
   clear(nav);
-  nav.appendChild(h('div', { class: 'brand' }, h('div', { class: 'brand-mark' }, '汉'), h('div', null, h('div', { class: 'brand-name' }, 'Mandarin Studio'), h('div', { class: 'brand-sub' }, 'HSK 3.0 · Stufe 1–3'))));
+  nav.appendChild(h('div', { class: 'brand' }, h('div', { class: 'brand-mark' }, '汉'), h('div', null, h('div', { class: 'brand-name' }, 'Mandarin Studio'), h('div', { class: 'brand-sub' }, 'HSK 3.0 · Stufe 1–9'))));
   for (const n of NAV) {
     if (n.sep) { nav.appendChild(h('div', { class: 'nav-sep' })); continue; }
     nav.appendChild(h('a', { class: 'nav-item' + (n.secondary ? ' secondary' : '') + (n.minor ? ' minor' : ''), href: n.href, dataset: { route: n.href.slice(2) } },

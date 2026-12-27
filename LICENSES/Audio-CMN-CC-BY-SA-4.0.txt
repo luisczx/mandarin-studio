@@ -1,0 +1,10 @@
+Audio-CMN
+Mandarin syllable and word recordings.
+Audio-CMN (CC BY-SA 4.0, 2015), Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez.
+Source: https://github.com/hugolpz/audio-cmn (commit 3b48e380c5eb5d23c1d3d815d52c182a812c81c8)
+License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Changes: a selection of the MP3 files was made and bundled, byte for byte, into the package files in
+data/audio/v1/ (index.json lists name, position and length of each recording). The recordings
+themselves were not altered. The files in data/audio/ are distributed under the same license.

@@ -250,7 +250,7 @@ export function charPinyin(c) {
 export function syllables(p) {
   // zerlegt zusammengeschriebenes Pinyin (z. B. "xuéxí", "nǚ'ér") in Silben
   const clean = p.replace(/[·\s-]+/g, "'");
-  const re = /(?:[bpmfdtnlgkhjqxrzcsyw]|zh|ch|sh)?(?:[aeiouüvāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]+)(?:ng|n(?![aeiouüvāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ])|r(?![aeiouüvāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]))?|r$/gi;
+  const re = /(?:[bpmfdtnlgkhjqxrzcsyw]|zh|ch|sh)?(?:[aeiouüvāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]+)(?:ng(?![aeiouüvāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ])|n(?![aeiouüvāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ])|r(?![aeiouüvāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]))?|r$/gi;
   return clean.split("'").flatMap((part) => part.match(re) || []);
 }
 

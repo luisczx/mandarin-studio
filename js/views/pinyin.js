@@ -1,14 +1,14 @@
 // Kompakter, überspringbarer Vorkurs: Töne, Tonsandhi, Pinyin-Besonderheiten, Tonhör-Übung.
 import { h, clear, shuffle } from '../ui.js';
 import { D } from '../data.js';
-import { speak, speakBtn, speakIcon } from '../tts.js';
+import { speak, speakBtn, speakIcon, hasClearTone, loadAudioIndex, warmAudio } from '../tts.js';
 import { logEvent } from '../db.js';
 
 const TONES = [
-  { h: '妈', p: 'mā', n: '1. Ton', d: 'hoch und gleichbleibend (55)' },
-  { h: '麻', p: 'má', n: '2. Ton', d: 'steigend, wie eine Frage (35)' },
-  { h: '马', p: 'mǎ', n: '3. Ton', d: 'tief, fallend-steigend; im Satz meist nur tief (214)' },
-  { h: '骂', p: 'mà', n: '4. Ton', d: 'scharf fallend (51)' },
+  { h: '方', p: 'fāng', n: '1. Ton', d: 'hoch und gleichbleibend (55)' },
+  { h: '房', p: 'fáng', n: '2. Ton', d: 'steigend, wie eine Frage (35)' },
+  { h: '访', p: 'fǎng', n: '3. Ton', d: 'tief, fallend-steigend; im Satz meist nur tief (214)' },
+  { h: '放', p: 'fàng', n: '4. Ton', d: 'scharf fallend (51)' },
   { h: '吗', p: 'ma', n: 'neutraler Ton', d: 'kurz und leicht, ohne Zeichen' },
 ];
 
@@ -20,18 +20,29 @@ function toneOf(syl) {
   return 0;
 }
 
+const PLAIN = { ā: 'a', á: 'a', ǎ: 'a', à: 'a', ē: 'e', é: 'e', ě: 'e', è: 'e', ī: 'i', í: 'i', ǐ: 'i', ì: 'i', ō: 'o', ó: 'o', ǒ: 'o', ò: 'o', ū: 'u', ú: 'u', ǔ: 'u', ù: 'u', ǖ: 'ü', ǘ: 'ü', ǚ: 'ü', ǜ: 'ü' };
+/** Dieselbe Silbe mit anderem Tonzeichen: withTone('hǎo', 4) -> 'hào' */
+function withTone(syl, tone) {
+  return [...syl].map((c) => (PLAIN[c] ? (PLAIN[c] + ['', '\u0304', '\u0301', '\u030c', '\u0300'][tone]).normalize('NFC') : c)).join('');
+}
+
 export async function render(view) {
   const quizBox = h('div', { class: 'card' });
-  const pool = D.words[1].filter((w) => w.h.length === 1 && w.c && !w.p.includes(' ') && /^[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]+$/.test(w.p) && toneOf(w.p) > 0);
-  let score = 0, n = 0;
+  await loadAudioIndex();
+  // Nur Silben mit echter Aufnahme: Eine Computerstimme trifft einzelne Töne nicht zuverlässig.
+  const pool = D.words[1].filter((w) => w.h.length === 1 && w.c && !w.p.includes(' ') && toneOf(w.p) > 0 && hasClearTone(w));
+  let score = 0, n = 0, last = null;
 
-  function quiz() {
-    const w = shuffle(pool)[0];
+  function quiz(auto = true) {
+    if (!pool.length) { clear(quizBox).append(h('h3', null, 'Töne unterscheiden'), h('p', { class: 'small muted' }, 'Die Aufnahmen sind gerade nicht erreichbar. Öffne die Seite noch einmal, sobald du online bist.')); return; }
+    const w = shuffle(pool.filter((x) => x !== last))[0];
+    last = w;
     const t = toneOf(w.p);
+    const after = h('div');
     clear(quizBox).append(
-      h('div', { class: 'row between' }, h('h3', { style: { margin: 0 } }, 'Töne unterscheiden'), h('span', { class: 'small muted' }, n ? `${score}/${n} richtig` : 'Sprachausgabe (TTS)')),
+      h('div', { class: 'row between' }, h('h3', { style: { margin: 0 } }, 'Töne unterscheiden'), h('span', { class: 'small muted' }, n ? `${score}/${n} richtig` : 'Echte Aufnahmen')),
       h('p', { class: 'small muted' }, 'Hör dir die Silbe an und wähle den Ton.'),
-      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => speak(w.h, { rate: 0.7 }) }, speakIcon(), 'Abspielen'), h('span', { class: 'han hidden', id: 'tq-sol', style: { fontSize: '28px' } }, `${w.h} ${w.p}`)),
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => speak(w, { only: true }) }, speakIcon(), 'Abspielen'), h('button', { class: 'btn secondary', onclick: () => speak(w, { slow: true, only: true }) }, 'Langsam'), h('span', { class: 'han hidden', id: 'tq-sol', style: { fontSize: '28px' } }, `${w.h} ${w.p}`)),
       h('div', { class: 'options' }, [1, 2, 3, 4].map((k) => {
         const b = h('button', { class: 'option' }, `${k}. Ton`);
         b.addEventListener('click', () => {
@@ -40,19 +51,24 @@ export async function render(view) {
           if (k !== t) b.classList.add('wrong');
           quizBox.querySelector('#tq-sol').classList.remove('hidden');
           logEvent('tone', w.h, k === t);
-          setTimeout(quiz, 1400);
+          const all = [1, 2, 3, 4].map((x) => ({ h: '〇', p: withTone(w.p, x), x })).filter(hasClearTone);
+          after.append(
+            h('p', { class: 'small muted', style: { margin: '16px 0 0' } }, 'Zum Vergleich dieselbe Silbe in allen Tönen:'),
+            h('div', { class: 'tone-compare' }, all.map((x) => h('button', { class: 'btn small secondary', 'aria-label': `${x.x}. Ton anhören`, onclick: () => speak(x, { only: true }) }, x.p))),
+            h('div', { class: 'row mt', style: { justifyContent: 'flex-end' } }, h('button', { class: 'btn', onclick: () => quiz() }, 'Nächste Silbe →')));
         });
         return b;
-      })));
-    setTimeout(() => speak(w.h, { rate: 0.7 }), 250);
+      })), after);
+    warmAudio([w]);
+    if (auto) setTimeout(() => { if (quizBox.isConnected) speak(w, { only: true }); }, 200);
   }
 
   view.append(
     h('a', { class: 'back', href: '#/path' }, '‹ Lernpfad'),
     h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Pinyin & Töne – kompakt'), h('p', { class: 'lead' }, 'Du sprichst Mandarin bereits – dieser Vorkurs ordnet nur die Schreibweise. Jederzeit überspringbar.')), h('a', { class: 'btn secondary', href: '#/lesson/1-01' }, 'Überspringen → Lektion 1')),
-    h('div', { class: 'notice info mb' }, 'Audio = Sprachausgabe des Geräts (Web Speech API, zh-CN), keine Muttersprachler-Aufnahme.'),
+    h('div', { class: 'notice info mb' }, 'Alle Silben und Wörter auf dieser Seite sind echte Aufnahmen, keine Computerstimme.'),
     h('h2', null, 'Die vier Töne und der neutrale Ton'),
-    h('div', { class: 'tone-grid' }, TONES.map((t) => h('button', { class: 'tone-card', onclick: () => speak(t.h, { rate: 0.7 }) }, h('div', { class: 'tc-h' }, t.h), h('div', { class: 'tc-p' }, t.p), h('div', { class: 'small' }, t.n), h('div', { class: 'tiny muted' }, t.d)))),
+    h('div', { class: 'tone-grid' }, TONES.map((t) => h('button', { class: 'tone-card', onclick: () => speak(t, { only: true }) }, h('div', { class: 'tc-h' }, t.h), h('div', { class: 'tc-p' }, t.p), h('div', { class: 'small' }, t.n), h('div', { class: 'tiny muted' }, t.d)))),
     h('div', { class: 'grid cols-2 mt' },
       h('div', { class: 'card' }, h('h3', null, 'Tonsandhi'), h('div', { class: 'prose small' },
         h('p', { html: '<strong>3 + 3 → 2 + 3:</strong> 你好 wird <em>ní hǎo</em> gesprochen, geschrieben bleibt <em>nǐ hǎo</em>.' }),
@@ -67,7 +83,7 @@ export async function render(view) {
         h('p', { html: '<strong>Apostroph</strong> trennt Silben vor a/o/e: 女儿 nǚ\'ér.' })))),
     h('h2', { class: 'mt' }, 'Hörübung'),
     quizBox,
-    h('div', { class: 'card flat mt' }, h('h3', null, 'Beispiele zum Nachsprechen'), [['你好', 'nǐ hǎo (gesprochen: ní hǎo)'], ['不是', 'bú shì'], ['一起', 'yìqǐ'], ['谢谢', 'xièxie'], ['中国', 'Zhōngguó']].map(([z, p]) => h('div', { class: 'example' }, speakBtn(z), h('div', null, h('div', { class: 'ex-zh' }, z), h('div', { class: 'ex-py' }, p))))),
+    h('div', { class: 'card flat mt' }, h('h3', null, 'Beispiele zum Nachsprechen'), [['水果', 'shuǐguǒ (gesprochen: shuíguǒ)'], ['不要', 'búyào'], ['一起', 'yìqǐ'], ['谢谢', 'xièxie'], ['中文', 'Zhōngwén']].map(([z, p]) => h('div', { class: 'example' }, speakBtn({ h: z, p: '' }), h('div', null, h('div', { class: 'ex-zh' }, z), h('div', { class: 'ex-py' }, p))))),
   );
-  quiz();
+  quiz(false);
 }

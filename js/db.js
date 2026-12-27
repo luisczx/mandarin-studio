@@ -47,6 +47,7 @@ export async function kvSet(key, value) { await db.kv.put({ key, value }); }
 
 export async function logEvent(type, ref, ok = null, extra = null) {
   await db.log.add({ day: today(), ts: Date.now(), type, ref, ok, extra });
+  window.dispatchEvent(new Event('ms-log')); // Tagesaufgaben prüfen
 }
 
 export async function requestPersistence() {

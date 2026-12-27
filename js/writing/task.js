@@ -194,6 +194,6 @@ export async function showAnimationModal(char) {
   const { modal } = await import('../ui.js');
   const p = await animationPlayer(char);
   const g = await charGloss(char);
-  await modal({ title: `${char} · ${g.p}`, body: h('div', null, h('p', { class: 'muted' }, `${p.total} Striche`, ' ', speakBtn(char)), p.el) });
+  await modal({ title: `${char} · ${g.p}`, body: h('div', null, h('p', { class: 'muted' }, `${p.total} Striche`, ' ', speakBtn({ h: char, p: g.p })), p.el) });
   p.destroy();
 }

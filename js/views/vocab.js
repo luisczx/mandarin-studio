@@ -58,7 +58,7 @@ export async function render(view) {
       const r = rows.get(w.h);
       const m = meaning(w, settings);
       return h('tr', { onclick: () => wordModal(w, settings).then(async () => { const nr = await db.words.get(w.h); if (nr) rows.set(w.h, nr); }) },
-        h('td', { class: 'w-h' }, w.h), h('td', { class: 'w-p' }, w.p), h('td', null, m.text), h('td', { class: 'small muted w-due', style: { whiteSpace: 'nowrap' } }, r?.saved ? '★ ' : '', r ? relDue(r.due) : 'neu'), h('td', { style: { width: '50px' } }, speakBtn(w.h)));
+        h('td', { class: 'w-h' }, w.h), h('td', { class: 'w-p' }, w.p), h('td', null, m.text), h('td', { class: 'small muted w-due', style: { whiteSpace: 'nowrap' } }, r?.saved ? '★ ' : '', r ? relDue(r.due) : 'neu'), h('td', { style: { width: '50px' } }, speakBtn(w)));
     }))));
     if (ws.length > 200) listBody.appendChild(h('p', { class: 'small muted' }, `… ${ws.length - 200} weitere – Suche verfeinern.`));
   }

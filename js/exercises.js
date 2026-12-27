@@ -3,7 +3,7 @@ import { h, clear, shuffle, bar } from './ui.js';
 import { D, meaning, sentencesFor, segment } from './data.js';
 import { getSettings, db } from './db.js';
 import { reviewWord } from './srs.js';
-import { speak, speakBtn, speakIcon, chineseVoices } from './tts.js';
+import { speak, speakBtn, speakIcon, canSpeak, warmAudio } from './tts.js';
 import { writeTask } from './writing/task.js';
 
 export const MODES = {
@@ -80,6 +80,7 @@ export async function runSession(container, items, { title = 'Übung', onFinish 
     clear(head).append(bar((i / items.length) * 100), h('span', { class: 'small muted' }, `${i + 1} / ${items.length}`));
     clear(body);
     const item = items[i];
+    warmAudio(items.slice(i, i + 2).filter((x) => x.word).map((x) => x.word));
     const done = async (ok, grade) => {
       results.push({ item, ok });
       if (srs && item.word && item.type !== 'write') await reviewWord(item.word, grade ?? (ok ? 2 : 0), source);
@@ -95,7 +96,7 @@ function wordInfo(w, settings, { showPinyin = true } = {}) {
   const m = meaning(w, settings);
   const ex = sentencesFor(w.h, 2);
   return h('div', { class: 'reveal-box' },
-    h('div', { class: 'row' }, h('span', { class: 'mid-han' }, w.h), speakBtn(w.h), showPinyin ? h('span', { class: 'prompt-sub', style: { margin: 0 } }, w.p) : null),
+    h('div', { class: 'row' }, h('span', { class: 'mid-han' }, w.h), speakBtn(w), showPinyin ? h('span', { class: 'prompt-sub', style: { margin: 0 } }, w.p) : null),
     h('div', { style: { fontSize: '19px', marginTop: '4px' } }, m.text, m.lang === 'en' ? h('span', { class: 'chip', style: { marginLeft: '8px' } }, 'EN') : null),
     w.n ? h('div', { class: 'small muted mt-s' }, '💡 ', w.n) : null,
     ex.length ? h('div', { class: 'mt-s' }, ex.map((s) => h('div', { class: 'example' }, h('div', null, h('div', { class: 'ex-zh' }, s.zh), h('div', { class: 'ex-py' }, s.py), h('div', { class: 'ex-de' }, s.de)), speakBtn(s.zh)))) : null);
@@ -130,7 +131,7 @@ async function renderItem(body, item, settings, done, advance) {
     const grades = h('div', { class: 'grade-row hidden' },
       [['Nochmal', '< 10 Min', 0, 'danger'], ['Schwer', '', 1, 'secondary'], ['Gut', '', 2, ''], ['Leicht', '', 3, 'ok']].map(([l, s, g, k]) =>
         h('button', { class: 'btn ' + k, onclick: async () => { await done(g > 0, g); advance(); } }, l, s ? h('small', null, s) : null)));
-    const showBtn = h('button', { class: 'btn block mt', onclick: () => { reveal.classList.remove('hidden'); grades.classList.remove('hidden'); showBtn.classList.add('hidden'); speak(w.h); } }, 'Aufdecken');
+    const showBtn = h('button', { class: 'btn block mt', onclick: () => { reveal.classList.remove('hidden'); grades.classList.remove('hidden'); showBtn.classList.add('hidden'); speak(w); } }, 'Aufdecken');
     reveal.appendChild(wordInfo(w, settings));
     body.append(h('div', { class: 'prompt-card' }, h('div', { class: 'prompt-type' }, 'Erinnerst du dich? Lesung und Bedeutung'), h('div', { class: 'big-han' }, w.h), reveal), showBtn, grades);
     return null;
@@ -149,13 +150,13 @@ async function renderItem(body, item, settings, done, advance) {
       prompt = h('div', { class: 'prompt-card' }, h('div', { class: 'prompt-type' }, 'Welche Schriftzeichen passen?'), h('div', { class: 'prompt-text' }, m.text), m.lang === 'en' ? h('div', { class: 'tiny muted' }, 'Englisch (CC-CEDICT) – deutsche Übersetzung folgt') : null);
       options = all.map((x) => x.h); hanOptions = true;
     } else if (item.type === 'py-zh') {
-      prompt = h('div', { class: 'prompt-card' }, h('div', { class: 'prompt-type' }, 'Welche Schriftzeichen haben diese Lesung?'), h('div', { class: 'prompt-text', style: { fontSize: '34px' } }, w.p), h('div', { class: 'mt-s' }, speakBtn(w.h)));
+      prompt = h('div', { class: 'prompt-card' }, h('div', { class: 'prompt-type' }, 'Welche Schriftzeichen haben diese Lesung?'), h('div', { class: 'prompt-text', style: { fontSize: '34px' } }, w.p), h('div', { class: 'mt-s' }, speakBtn(w)));
       options = all.map((x) => x.h); hanOptions = true;
     } else {
       prompt = h('div', { class: 'prompt-card' }, h('div', { class: 'prompt-type' }, 'Wie liest man das?'), h('div', { class: 'big-han' }, w.h));
       options = all.map((x) => x.p);
     }
-    mcItem(body, { prompt, options, correctIndex, hanOptions, onAnswer: (ok) => { done(ok); speak(w.h); }, after: () => wordInfo(w, settings) }).addEventListener('click', advance);
+    mcItem(body, { prompt, options, correctIndex, hanOptions, onAnswer: (ok) => { done(ok); speak(w); }, after: () => wordInfo(w, settings) }).addEventListener('click', advance);
     return null;
   }
   if (item.type === 'cloze') {
@@ -204,7 +205,7 @@ async function renderItem(body, item, settings, done, advance) {
     }, onNext: advance, autoNextLabel: 'Weiter →' });
     body.append(h('div', { class: 'write-layout' },
       h('div', { class: 'prompt-card' }, h('div', { class: 'prompt-type' }, 'Schreibe das fehlende Zeichen aus dem Gedächtnis'),
-        h('div', { class: 'big-han' }, masked), h('div', { class: 'prompt-sub' }, w.p), h('div', { style: { fontSize: '19px', marginTop: '8px' } }, m.text), h('div', { class: 'mt-s' }, speakBtn(w.h)),
+        h('div', { class: 'big-han' }, masked), h('div', { class: 'prompt-sub' }, w.p), h('div', { style: { fontSize: '19px', marginTop: '8px' } }, m.text), h('div', { class: 'mt-s' }, speakBtn(w)),
         h('div', { class: 'btn-row mt' },
           h('button', { class: 'btn small ghost', onclick: async (e) => {
             if (!item._answered) { item._answered = true; await done(false); }
@@ -219,7 +220,7 @@ async function renderItem(body, item, settings, done, advance) {
     const m = meaning(w, settings);
     const prompt = h('div', { class: 'prompt-card' }, h('div', { class: 'prompt-type' }, 'Welches Zeichen gehört hierher?'),
       h('div', { class: 'big-han' }, w.h.replace(item.char, '□')), h('div', { class: 'prompt-sub' }, w.p), h('div', { style: { fontSize: '19px', marginTop: '8px' } }, m.text));
-    mcItem(body, { prompt, options: item.options, correctIndex: item.options.indexOf(item.char), hanOptions: true, onAnswer: (ok) => { done(ok); prompt.querySelector('.big-han').textContent = w.h; speak(w.h); }, after: () => wordInfo(w, settings) }).addEventListener('click', advance);
+    mcItem(body, { prompt, options: item.options, correctIndex: item.options.indexOf(item.char), hanOptions: true, onAnswer: (ok) => { done(ok); prompt.querySelector('.big-han').textContent = w.h; speak(w); }, after: () => wordInfo(w, settings) }).addEventListener('click', advance);
     return null;
   }
   if (item.type === 'grammar') return renderGrammarExercise(body, item.ex, done, advance);
@@ -232,7 +233,7 @@ function renderDictation(body, w, settings, done, advance) {
   const m = meaning(w, settings);
   // Gleich klingende Wörter lassen sich nur über die Bedeutung unterscheiden.
   const ambiguous = chars.length === 1 || [...D.wordMap.values()].some((x) => x.h !== w.h && x.p === w.p);
-  const noVoice = !chineseVoices().length;
+  const noVoice = !canSpeak(w);
   const slots = chars.map(() => '□');
   const line = h('div', { class: 'big-han' }, slots.join(''));
   const hint = h('div', { class: 'mt-s', style: { fontSize: '19px' } }, ambiguous || noVoice ? m.text : h('button', { class: 'btn small ghost', onclick: () => { hint.textContent = m.text; } }, 'Bedeutung zeigen'));
@@ -241,8 +242,8 @@ function renderDictation(body, w, settings, done, advance) {
   let k = 0, allOk = true, cur = null, dead = false;
   body.append(h('div', { class: 'write-layout' },
     h('div', { class: 'prompt-card' }, h('div', { class: 'prompt-type' }, 'Hör zu und schreibe das Wort'),
-      h('div', { class: 'btn-row', style: { justifyContent: 'center' } }, h('button', { class: 'btn', onclick: () => speak(w.h) }, speakIcon(), 'Anhören'), h('button', { class: 'btn secondary', onclick: () => speak(w.h, { rate: 0.5 }) }, 'Langsam')),
-      line, hint, noVoice ? h('div', { class: 'notice mt-s' }, `Keine chinesische Stimme gefunden. Statt Ton: ${w.p}`) : null,
+      h('div', { class: 'btn-row', style: { justifyContent: 'center' } }, h('button', { class: 'btn', onclick: () => speak(w) }, speakIcon(), 'Anhören'), h('button', { class: 'btn secondary', onclick: () => speak(w, { slow: true }) }, 'Langsam')),
+      line, hint, noVoice ? h('div', { class: 'notice mt-s' }, `Für dieses Wort gibt es weder eine Aufnahme noch eine Computerstimme. Statt Ton: ${w.p}`) : null,
       h('div', { class: 'mt' }, giveUp)),
     area));
 
@@ -265,7 +266,7 @@ function renderDictation(body, w, settings, done, advance) {
     giveUp.onclick = async () => { allOk = false; reveal(); (await import('./writing/task.js')).showAnimationModal(chars[at]); k++; nextChar(); };
   }
   nextChar();
-  if (!noVoice) speak(w.h);
+  if (!noVoice) speak(w);
   return () => { dead = true; cur?.destroy(); };
 }
 
@@ -292,7 +293,7 @@ export function resultsView(results, { title = 'Auswertung', onRetry, backHref =
       wrong.map((r) => {
         const w = r.item.word;
         const label = r.item.type === 'write' ? `Zeichen ${r.item.char} schreiben` : r.item.type === 'similar' ? 'Ähnliche Zeichen' : r.item.sentence ? 'Satz' : MODES[r.item.type]?.short || r.item.type;
-        return h('div', { class: 'list-row' }, h('span', { class: 'mid-han', style: { fontSize: '28px', minWidth: '70px' } }, r.item.char || (w ? w.h : '')), h('div', { style: { flex: 1 } }, h('div', null, w ? `${w.p} – ${w.de || w.en}` : (r.item.sentence?.zh || r.item.ex?.zh || r.item.ex?.q || '')), h('div', { class: 'tiny muted' }, label)), w ? speakBtn(w.h) : null);
+        return h('div', { class: 'list-row' }, h('span', { class: 'mid-han', style: { fontSize: '28px', minWidth: '70px' } }, r.item.char || (w ? w.h : '')), h('div', { style: { flex: 1 } }, h('div', null, w ? `${w.p} – ${w.de || w.en}` : (r.item.sentence?.zh || r.item.ex?.zh || r.item.ex?.q || '')), h('div', { class: 'tiny muted' }, label)), w ? speakBtn(w) : null);
       })) : h('div', { class: 'notice info mt' }, 'Keine Fehler – sehr gut!'),
     h('div', { class: 'btn-row mt' }, onRetry ? h('button', { class: 'btn secondary', onclick: onRetry }, 'Nochmal üben') : null, h('a', { class: 'btn', href: backHref }, backLabel)));
 }

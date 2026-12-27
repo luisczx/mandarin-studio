@@ -3,11 +3,12 @@ import { h, clear, shuffle, modal } from '../ui.js';
 import { D, LEVEL_INFO, meaning, sentencesFor, parseText } from '../data.js';
 import { createReader, knownWords } from '../reader.js';
 import { db, getSettings, logEvent } from '../db.js';
-import { speakBtn } from '../tts.js';
+import { speakBtn, speakSyllables, hasSyllables, hasRecording, warmAudio } from '../tts.js';
 import { runSession, buildItems, resultsView } from '../exercises.js';
 import { charPractice, decomp } from './char.js';
 import { grammarDetail, grammarExercises } from './grammar.js';
 import { updateDueBadge } from '../app.js';
+import { journeyNote } from '../journey.js';
 
 const PASS = 60; // Mindestergebnis im Abschlusstest
 
@@ -67,6 +68,7 @@ export async function render(view, parts) {
   }
 
   function intro() {
+    warmAudio(words);
     const g = L.grammar.map((id) => D.grammarMap.get(id));
     body.append(
       h('div', { class: 'card' }, h('h3', null, 'Lernziele'), h('ul', { class: 'prose', style: { margin: 0, paddingLeft: '20px' } },
@@ -76,7 +78,7 @@ export async function render(view, parts) {
       h('div', { class: 'card mt' }, h('div', { class: 'row between' }, h('h3', { style: { margin: 0 } }, 'Wörter dieser Lektion'), h('span', { class: 'small muted' }, 'Antippen für Details')),
         h('table', { class: 'word-table mt-s' }, h('tbody', null, words.map((w) => {
           const m = meaning(w, settings);
-          return h('tr', { onclick: () => wordModal(w, settings) }, h('td', { class: 'w-h' }, w.h), h('td', { class: 'w-p' }, w.p), h('td', null, m.text, m.lang === 'en' ? h('span', { class: 'chip', style: { marginLeft: '6px' } }, 'EN') : null), h('td', { style: { width: '50px' } }, speakBtn(w.h)));
+          return h('tr', { onclick: () => wordModal(w, settings) }, h('td', { class: 'w-h' }, w.h), h('td', { class: 'w-p' }, w.p), h('td', null, m.text, m.lang === 'en' ? h('span', { class: 'chip', style: { marginLeft: '6px' } }, 'EN') : null), h('td', { style: { width: '50px' } }, speakBtn(w)));
         })))),
       h('div', { class: 'row mt', style: { justifyContent: 'flex-end' } }, h('button', { class: 'btn', onclick: () => complete('intro') }, 'Weiter: Vokabeln →')));
   }
@@ -144,7 +146,8 @@ export async function render(view, parts) {
       title: 'Abschlusstest', source: 'lesson',
       onFinish: async (results) => {
         const score = Math.round((results.filter((r) => r.ok).length / results.length) * 100);
-        const passed = score >= PASS || state.status === 'done';
+        const wasDone = state.status === 'done';
+        const passed = score >= PASS || wasDone;
         state = { ...state, status: passed ? 'done' : 'active', score: Math.max(score, state.score || 0), lastScore: score, completedAt: passed ? (state.completedAt || Date.now()) : null, step: passed ? 'intro' : 'test', done: [...new Set([...state.done, 'test'])] };
         await save();
         await logEvent('lesson', L.id, score >= PASS, { score });
@@ -153,13 +156,14 @@ export async function render(view, parts) {
         clear(body).appendChild(passed
           ? resultsView(results, { title: `Lektion ${L.index + 1} abgeschlossen – gespeichert`, onRetry: () => go('test'), backHref: next ? `#/lesson/${next.id}` : '#/path', backLabel: next ? 'Nächste Lektion →' : 'Zum Lernpfad' })
           : resultsView(results, { title: `Noch nicht bestanden (ab ${PASS} %) – Fortschritt gespeichert`, onRetry: () => go('test'), backHref: `#/lesson/${L.id}`, backLabel: 'Lektion wiederholen' }));
+        if (passed && !wasDone) body.appendChild(await journeyNote(L));
       },
     });
   }
 
   view.append(
     h('a', { class: 'back', href: `#/path/${L.level}` }, '‹ Lernpfad'),
-    h('div', { class: 'page-head' }, h('div', null, h('div', { class: 'eyebrow' }, `${LEVEL_INFO[L.level].name} · Kapitel ${L.chapter + 1}`), h('h1', null, `Lektion ${L.index + 1}`), h('p', { class: 'lead' }, h('span', { class: 'han' }, L.words.join(' · '))))),
+    h('div', { class: 'page-head' }, h('div', null, h('div', { class: 'eyebrow' }, `${LEVEL_INFO[L.level].name} · Station ${L.chapter + 1}`), h('h1', null, `Lektion ${L.index + 1}`), h('p', { class: 'lead' }, h('span', { class: 'han' }, L.words.join(' · '))))),
     pills, body);
   await go(STEPS.some((s) => s.id === state.step) ? state.step : 'intro');
   return { destroy: () => cleanup && cleanup() };
@@ -178,8 +182,8 @@ export async function wordModal(w, settings) {
   });
   const chars = [...w.h].filter((c) => D.chars[c]);
   const body = h('div', null,
-    h('div', { class: 'row' }, h('span', { class: 'big-han', style: { fontSize: '64px' } }, w.h), speakBtn(w.h)),
-    h('div', { style: { fontSize: '22px' } }, w.p),
+    h('div', { class: 'row' }, h('span', { class: 'big-han', style: { fontSize: '64px' } }, w.h), speakBtn(w)),
+    h('div', { class: 'row' }, h('span', { style: { fontSize: '22px' } }, w.p), !hasRecording(w) && hasSyllables(w.p) ? h('button', { class: 'btn small secondary', title: 'Echte Aufnahmen der einzelnen Silben', onclick: () => speakSyllables(w.p) }, 'Silben einzeln hören') : null),
     h('div', { style: { fontSize: '19px', marginTop: '6px' } }, m.text, m.lang === 'en' ? h('span', { class: 'chip', style: { marginLeft: '6px' } }, 'EN · CC-CEDICT') : null),
     w.de && w.en && settings.meaningLang !== 'en' ? h('div', { class: 'small muted' }, 'EN: ', w.en) : null,
     w.n ? h('div', { class: 'notice info mt-s' }, w.n) : null,

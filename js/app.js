@@ -3,6 +3,8 @@ import { h, clear, modal } from './ui.js';
 import { loadCore } from './data.js';
 import { requestPersistence, kvSet, db } from './db.js';
 import { initRecognizer } from './writing/recognize.js';
+import { initQuests } from './quests.js';
+import { loadAudioIndex } from './tts.js';
 
 const NAV = [
   { href: '#/home', ico: '首', label: 'Start' },
@@ -98,7 +100,9 @@ async function start() {
     clear(document.getElementById('view')).appendChild(h('div', { class: 'card' }, h('h2', null, 'Daten konnten nicht geladen werden'), h('p', null, e.message)));
     return;
   }
+  loadAudioIndex(); // Verzeichnis der Aufnahmen
   requestPersistence();
+  initQuests();
   window.addEventListener('hashchange', route);
   await route();
   // Erkennungsdaten im Hintergrund vorladen

@@ -15,7 +15,7 @@ function J([string]$s) { '"' + $s.Replace('\', '\\').Replace('"', '\"').Replace(
 
 # Silben verbinden, Apostroph vor Vokal, Tonsandhi für 一 und 不
 function Join-Py([string]$h, [string]$spaced) {
-  $syl = @($spaced.Trim() -split '\s+')
+  $syl = @($spaced.Replace('u:', [string][char]0xFC).Replace([string][char]0x02D9, '').Trim() -split '\s+')
   if ($syl.Count -eq $h.Length) {
     for ($k = 0; $k -lt $syl.Count - 1; $k++) {
       $n = $syl[$k + 1]; $c = $h[$k]

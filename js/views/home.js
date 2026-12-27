@@ -3,6 +3,8 @@ import { computeProgress } from '../progress.js';
 import { getSettings, setSetting } from '../db.js';
 import { LEVEL_INFO, D } from '../data.js';
 import { backupReminder } from '../backup.js';
+import { questCard } from '../quests.js';
+import { journeyCard } from '../journey.js';
 
 export async function render(view) {
   const [p, s] = await Promise.all([computeProgress(), getSettings()]);
@@ -43,7 +45,7 @@ export async function render(view) {
     h('div', { class: 't-ico' }, ico), h('div', { class: 't-title' }, title), h('div', { class: 't-sub' }, sub));
 
   const lv = p.byLevel[p.currentLevel], lvName = LEVEL_INFO[p.currentLevel].name;
-  const reminder = await backupReminder();
+  const [reminder, quests, journey] = await Promise.all([backupReminder(), questCard(), journeyCard()]);
   view.append(
     h('div', { class: 'page-head' }, h('div', null, h('div', { class: 'eyebrow' }, new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })), h('h1', null, greet + '！'), h('p', { class: 'lead' }, `${LEVEL_INFO[p.currentLevel].name} · ${LEVEL_INFO[p.currentLevel].title}${p.streak > 1 ? ` · ${p.streak} Tage in Folge` : ''}`))),
     onboarding || '',
@@ -51,6 +53,7 @@ export async function render(view) {
     h('div', { class: 'hero' },
       h('div', null, h('div', { class: 'eyebrow' }, 'Weiterlernen'), h('h2', null, cont.title), h('p', null, cont.sub)),
       h('div', { class: 'btn-row' }, h('a', { class: 'btn', href: '#/today' }, 'Tagesplan starten'), h('a', { class: 'btn hero-2', href: cont.href }, cont.btn + ' →'))),
+    h('div', { class: 'grid cols-2 mt' }, quests, journey),
     h('div', { class: 'grid cols-4 stats mt' },
       statCard(`Fortschritt ${lvName}`, ring((lv.lessonsDone / lv.lessons) * 100), `${lv.lessonsDone} / ${lv.lessons} Lektionen`),
       statCard('Schriftzeichen', h('div', { class: 'stat' }, h('div', { class: 'v' }, p.charsMastered), h('div', { class: 'k' }, `beherrscht · ${p.charsPracticed} geübt · ${p.charsUnsure} unsicher`)), bar((lv.charsMastered / lv.chars) * 100, 'ok')),

@@ -76,7 +76,7 @@ export async function charPractice(char, { stage = 2, onStage = () => {} } = {})
     const info = D.chars[char] || {};
     return h('div', { class: 'card' },
       h('div', { class: 'char-hero' }, h('div', { class: 'big-han' }, char), h('div', null,
-        h('div', { style: { fontSize: '24px', fontWeight: 600 } }, gloss.p, ' ', speakBtn(char)),
+        h('div', { style: { fontSize: '24px', fontWeight: 600 } }, gloss.p, ' ', speakBtn({ h: char, p: gloss.p })),
         h('div', null, gloss.m, gloss.en ? h('span', { class: 'chip', style: { marginLeft: '6px' } }, 'EN') : null),
         h('div', { class: 'small muted mt-s' }, `${info.s || '?'} Striche`, info.r ? ` · Radikal ${info.r}` : '', decomp(info.d) ? ` · Bausteine ${decomp(info.d)}` : '', info.l ? ` · ${LEVEL_INFO[info.l].name}` : ''),
         info.hi ? h('div', { class: 'tiny muted' }, `Herkunft (${info.et || 'Hinweis'}, EN): ${info.hi}`) : null)),
